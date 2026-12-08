@@ -11,10 +11,11 @@ use PDOException;
 
 class CategorieController
 {
+    private PDO $db;
     private Categorie $model;
     private Session $session;
 
-    // Utilisateur fictif pour les tests
+    // Utilisateur provisoire pour les tests locaux
     private int $utilisateurId = 1;
 
     // ==========================================
@@ -38,18 +39,27 @@ class CategorieController
             exit('Accès interdit.');
         }
 
-        // Connexion à SQLite3
-        $db = new PDO(
-        'sqlite:' . __DIR__ . '/../database/database.sqlite');
+        // Recuperer le chemin reel de la base
+        $chemin = realpath(
+            __DIR__ . '/../database/database.sqlite'
+        );
 
-        $db->setAttribute(
+        if ($chemin === false) {
+            http_response_code(500);
+            exit('Base de données introuvable.');
+        }
+
+        // Connexion SQLite3
+        $this->db = new PDO('sqlite:' . $chemin);
+
+        $this->db->setAttribute(
             PDO::ATTR_ERRMODE,
             PDO::ERRMODE_EXCEPTION
         );
 
-        $db->exec('PRAGMA foreign_keys = ON');
+        $this->db->exec('PRAGMA foreign_keys = ON');
 
-        $this->model = new Categorie($db);
+        $this->model = new Categorie($this->db);
     }
 
     // ==========================================
@@ -121,9 +131,7 @@ class CategorieController
         );
 
         if ($categorie === null) {
-
             http_response_code(404);
-
             exit('Catégorie introuvable.');
         }
 
@@ -138,7 +146,9 @@ class CategorieController
     {
         $nom = $_POST['nom'] ?? '';
 
-        return is_string($nom) ? trim($nom) : '';
+        return is_string($nom)
+            ? trim($nom)
+            : '';
     }
 
     // ==========================================
@@ -148,16 +158,134 @@ class CategorieController
     private function validerNom(string $nom): string
     {
         if ($nom === '') {
-
             return 'Veuillez saisir le nom de la catégorie.';
         }
 
         if (mb_strlen($nom) > 100) {
-
             return 'Le nom ne doit pas dépasser 100 caractères.';
         }
 
         return '';
+    }
+
+    // ==========================================
+    // DIAGNOSTIC TEMPORAIRE SQLITE3
+    // ==========================================
+
+    private function diagnostic(): void
+    {
+        header('Content-Type: text/plain; charset=UTF-8');
+
+        echo "====================================\n";
+        echo "DIAGNOSTIC MY MEMORIES\n";
+        echo "====================================\n\n";
+
+        echo "1. CONTROLEUR UTILISE\n";
+
+        echo __FILE__ . "\n\n";
+
+
+        echo "2. MODELE UTILISE\n";
+
+        echo (new \ReflectionClass($this->model))
+            ->getFileName() . "\n\n";
+
+
+        echo "3. FICHIER SQLITE UTILISE\n";
+
+        print_r(
+            $this->db->query('PRAGMA database_list')
+                ->fetchAll(PDO::FETCH_ASSOC)
+        );
+
+
+        echo "\n4. UTILISATEUR ACTUEL\n";
+
+        echo $this->utilisateurId . "\n";
+
+
+        echo "\n5. UTILISATEURS DANS LA BASE\n";
+
+        print_r(
+            $this->db->query(
+                'SELECT id, nom FROM utilisateur'
+            )->fetchAll(PDO::FETCH_ASSOC)
+        );
+
+
+        echo "\n6. TOUTES LES CATEGORIES DANS LA BASE\n";
+
+        $categoriesBase = $this->db->query(
+            'SELECT * FROM categorie'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        print_r($categoriesBase);
+
+        echo "Nombre total de catégories : ";
+        echo count($categoriesBase) . "\n";
+
+
+        echo "\n7. CATEGORIES DE L'UTILISATEUR 1\n";
+
+        $stmt = $this->db->prepare(
+            'SELECT * FROM categorie
+             WHERE utilisateur_id = :id'
+        );
+
+        $stmt->bindValue(
+            ':id',
+            $this->utilisateurId,
+            PDO::PARAM_INT
+        );
+
+        $stmt->execute();
+
+        $categoriesUtilisateur = $stmt->fetchAll(
+            PDO::FETCH_ASSOC
+        );
+
+        print_r($categoriesUtilisateur);
+
+        echo "Nombre de catégories utilisateur : ";
+        echo count($categoriesUtilisateur) . "\n";
+
+
+        echo "\n8. SOUVENIRS DANS LA BASE\n";
+
+        print_r(
+            $this->db->query(
+                'SELECT id, titre, categorie_id, utilisateur_id
+                 FROM souvenir'
+            )->fetchAll(PDO::FETCH_ASSOC)
+        );
+
+
+        echo "\n9. RESULTAT DE LA METHODE getAll()\n";
+
+        $categoriesModele = $this->model->getAll(
+            $this->utilisateurId,
+            ''
+        );
+
+        print_r($categoriesModele);
+
+        echo "Nombre de catégories retournées par le modèle : ";
+
+        echo count($categoriesModele) . "\n";
+
+
+        echo "\n10. VERIFICATION DES CLES ETRANGERES\n";
+
+        print_r(
+            $this->db->query('PRAGMA foreign_key_check')
+                ->fetchAll(PDO::FETCH_ASSOC)
+        );
+
+        echo "\n====================================\n";
+        echo "FIN DU DIAGNOSTIC\n";
+        echo "====================================\n";
+
+        exit;
     }
 
     // ==========================================
@@ -166,12 +294,16 @@ class CategorieController
 
     public function index(): void
     {
+        // Lancer uniquement le diagnostic si debug=1
+        if (($_GET['debug'] ?? '') === '1') {
+            $this->diagnostic();
+        }
+
         $recherche = $_GET['recherche'] ?? '';
 
-        if (!is_string($recherche)) {
-
-            $recherche = '';
-        }
+        $recherche = is_string($recherche)
+            ? trim($recherche)
+            : '';
 
         $categories = $this->model->getAll(
             $this->utilisateurId,
@@ -214,12 +346,16 @@ class CategorieController
 
             try {
 
-                $this->model->ajouter(
+                $resultat = $this->model->ajouter(
                     $nom,
                     $this->utilisateurId
                 );
 
-                $this->redirection('ajout');
+                if ($resultat) {
+                    $this->redirection('ajout');
+                }
+
+                $erreur = 'Impossible d’ajouter la catégorie.';
 
             } catch (PDOException $e) {
 
@@ -238,7 +374,7 @@ class CategorieController
     }
 
     // ==========================================
-    // AFFICHER LE FORMULAIRE DE MODIFICATION
+    // FORMULAIRE DE MODIFICATION
     // ==========================================
 
     public function modifier($id): void
@@ -284,8 +420,10 @@ class CategorieController
                     $this->utilisateurId
                 );
 
-                if ($resultat || $nom === $categorie['nom']) {
-
+                if (
+                    $resultat ||
+                    $nom === $categorie['nom']
+                ) {
                     $this->redirection('modification');
                 }
 
@@ -308,7 +446,7 @@ class CategorieController
     }
 
     // ==========================================
-    // AFFICHER LA CONFIRMATION DE SUPPRESSION
+    // CONFIRMATION DE SUPPRESSION
     // ==========================================
 
     public function supprimer($id): void
@@ -348,7 +486,6 @@ class CategorieController
             );
 
             if ($resultat) {
-
                 $this->redirection('suppression');
             }
 
