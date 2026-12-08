@@ -1,10 +1,21 @@
-<?php require __DIR__ . '/../layouts/header.php'; ?>
+<?php
+require __DIR__ . '/../layouts/header.php';
+
+$prenom = (string) ($utilisateur['prenom'] ?? '');
+$nom = (string) ($utilisateur['nom'] ?? '');
+$role = strtoupper((string) ($utilisateur['role'] ?? 'USER'));
+$nomComplet = trim($prenom . ' ' . $nom);
+$titrePersonnel = $nomComplet !== '' ? $nomComplet : 'vous';
+?>
 
 <section class="page-heading">
 
     <div>
         <h1>Tableau de bord</h1>
-        <p>Retrouvez vos plus beaux souvenirs.</p>
+        <p>
+            Bienvenue <?= htmlspecialchars($titrePersonnel, ENT_QUOTES, 'UTF-8'); ?> —
+            voici votre espace personnel (<?= htmlspecialchars($role, ENT_QUOTES, 'UTF-8'); ?>).
+        </p>
     </div>
 
     <a href="/souvenirs/ajouter" class="btn-primary">

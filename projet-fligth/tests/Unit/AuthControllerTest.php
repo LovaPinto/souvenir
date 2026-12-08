@@ -126,4 +126,86 @@ class AuthControllerTest extends TestCase
         $controller = new AuthController($app, $db, $session);
         $controller->register();
     }
+
+    public function testLoginRedirectsToDashboardAndStoresRoleInSession(): void
+    {
+        $db = new SimplePdo('sqlite::memory:');
+        $db->exec('CREATE TABLE role (id INTEGER PRIMARY KEY, nom TEXT)');
+        $db->exec("INSERT INTO role (id, nom) VALUES (1, 'USER')");
+        $db->exec(
+            'CREATE TABLE utilisateur (
+                id INTEGER PRIMARY KEY,
+                nom TEXT,
+                prenom TEXT,
+                email TEXT,
+                mot_de_passe TEXT,
+                role_id INTEGER
+            )'
+        );
+        $hash = password_hash('password123', PASSWORD_DEFAULT);
+        $insert = $db->prepare(
+            'INSERT INTO utilisateur (nom, prenom, email, mot_de_passe, role_id)
+             VALUES (?, ?, ?, ?, ?)'
+        );
+        $insert->execute(['Doe', 'John', 'john@example.com', $hash, 1]);
+        $db->exec(
+            'CREATE TABLE login_tentatives (
+                email TEXT,
+                adresse_ip TEXT,
+                succes INTEGER,
+                date_tentative TEXT
+            )'
+        );
+
+        $request = new class {
+            /** @var \ArrayObject<string, string> */
+            public $data;
+
+            /** @var string */
+            public $ip = '127.0.0.1';
+
+            public function __construct()
+            {
+                $this->data = new \ArrayObject([
+                    'email' => 'john@example.com',
+                    'mot_de_passe' => 'password123',
+                ]);
+            }
+        };
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['redirect', 'request'])
+            ->onlyMethods(['get'])
+            ->getMock();
+
+        $app->method('request')->willReturn($request);
+        $app->method('get')->willReturn('/');
+
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+
+        $session->expects($this->once())
+            ->method('regenerate')
+            ->with(true);
+
+        $session->expects($this->once())
+            ->method('set')
+            ->with(
+                'utilisateur',
+                $this->callback(static function (array $data): bool {
+                    return ($data['email'] ?? null) === 'john@example.com'
+                        && ($data['role'] ?? null) === 'USER'
+                        && ($data['role_id'] ?? null) === 1;
+                })
+            );
+
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/dashboard');
+
+        $controller = new AuthController($app, $db, $session);
+        $controller->login();
+    }
 }

@@ -3,7 +3,6 @@ CREATE TABLE IF NOT EXISTS categorie (
     nom TEXT NOT NULL COLLATE NOCASE,
     utilisateur_id INTEGER NOT NULL,
     date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
     UNIQUE (nom, utilisateur_id),
     UNIQUE (id, utilisateur_id),
 

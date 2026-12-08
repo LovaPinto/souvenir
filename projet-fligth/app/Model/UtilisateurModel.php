@@ -23,9 +23,17 @@ class UtilisateurModel
     public function findByEmail(string $email): array|false
     {
         $sql = "
-            SELECT id, nom, prenom, email, mot_de_passe
-            FROM utilisateur
-            WHERE email = :email
+            SELECT
+                u.id,
+                u.nom,
+                u.prenom,
+                u.email,
+                u.mot_de_passe,
+                u.role_id,
+                r.nom AS role
+            FROM utilisateur u
+            LEFT JOIN role r ON r.id = u.role_id
+            WHERE u.email = :email
             LIMIT 1
         ";
 

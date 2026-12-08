@@ -1,3 +1,17 @@
+<?php
+$prenomUtilisateur = '';
+$roleUtilisateur = '';
+
+if (isset($utilisateur) && is_array($utilisateur)) {
+    $prenomUtilisateur = (string) ($utilisateur['prenom'] ?? $utilisateur['nom'] ?? '');
+    $roleUtilisateur = strtoupper((string) ($utilisateur['role'] ?? ''));
+}
+
+$initiale = $prenomUtilisateur !== ''
+    ? strtoupper(mb_substr($prenomUtilisateur, 0, 1))
+    : '?';
+?>
+
 <!DOCTYPE html>
 <html lang="fr">
 
@@ -23,8 +37,17 @@
             <h2>My Memories</h2>
 
             <div class="user-info">
-                <span>Bonjour, Tsiky</span>
-                <div class="avatar">T</div>
+                <span>
+                    Bonjour, <?= htmlspecialchars(
+                        $prenomUtilisateur !== '' ? $prenomUtilisateur : 'Visiteur',
+                        ENT_QUOTES,
+                        'UTF-8'
+                    ); ?>
+                    <?php if ($roleUtilisateur !== ''): ?>
+                        (<?= htmlspecialchars($roleUtilisateur, ENT_QUOTES, 'UTF-8'); ?>)
+                    <?php endif; ?>
+                </span>
+                <div class="avatar"><?= htmlspecialchars($initiale, ENT_QUOTES, 'UTF-8'); ?></div>
             </div>
 
         </header>

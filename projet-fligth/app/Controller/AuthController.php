@@ -165,15 +165,19 @@ class AuthController
         // Renouveler l'identifiant de session
         $this->session->regenerate(true);
 
-        // Enregistrer l'utilisateur dans la session
+        // Enregistrer l'utilisateur et son rôle dans la session
         $this->session->set('utilisateur', [
             'id' => $utilisateur['id'],
             'nom' => $utilisateur['nom'],
             'prenom' => $utilisateur['prenom'],
             'email' => $utilisateur['email'],
+            'role_id' => $utilisateur['role_id'] ?? null,
+            'role' => $utilisateur['role'] ?? 'USER',
         ]);
 
-        $this->app->redirect($this->baseUrl());
+        // Le tableau de bord est l'espace personnel de chaque utilisateur
+        // (qu'il soit USER ou ADMIN).
+        $this->app->redirect($this->baseUrl() . 'dashboard');
     }
 
     // =================================

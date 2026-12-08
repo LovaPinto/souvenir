@@ -11,6 +11,7 @@
 use App\Controller\AuthController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
+use App\Middleware\AuthMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
@@ -36,8 +37,12 @@ $router->post('/categories/@id:[0-9]+/supprimer', [CategorieController::class, '
 
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
-    $router->get('/dashboard', [DashboardController::class, 'index']);
     $router->get('/categories', [CategorieController::class, 'index']);
+
+    // Espace personnel — accessible à tout utilisateur connecté (USER ou ADMIN)
+    $router->group('', function (Router $router) {
+        $router->get('/dashboard', [DashboardController::class, 'index']);
+    }, [AuthMiddleware::class]);
 
     // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {
