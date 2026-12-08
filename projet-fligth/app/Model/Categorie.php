@@ -17,31 +17,46 @@ class Categorie
 
     // Afficher et rechercher les catégories
     public function getAll(
-        int $utilisateurId,
-        string $recherche = ''
-    ): array {
+    int $utilisateurId,
+    string $recherche = ''
+): array {
 
-        $sql = "SELECT c.id, c.nom, c.date_creation,
-                       COUNT(s.id) AS nombre_souvenirs
-                FROM categorie c
-                LEFT JOIN souvenir s
-                    ON s.categorie_id = c.id
-                    AND s.utilisateur_id = c.utilisateur_id
-                    AND s.deleted_at IS NULL
-                WHERE c.utilisateur_id = :utilisateur_id
-                AND c.nom LIKE :recherche
-                GROUP BY c.id, c.nom, c.date_creation
-                ORDER BY c.nom ASC";
+    $sql = "SELECT
+                c.id,
+                c.nom,
+                c.date_creation,
+                COUNT(s.id) AS nombre_souvenirs
+            FROM categorie c
 
-        $stmt = $this->db->prepare($sql);
+            LEFT JOIN souvenir s
+                ON s.categorie_id = c.id
+                AND s.utilisateur_id = c.utilisateur_id
+                AND s.deleted_at IS NULL
 
-        $stmt->execute([
-            'utilisateur_id' => $utilisateurId,
-            'recherche' => '%' . $recherche . '%'
-        ]);
+            WHERE c.utilisateur_id = :utilisateur_id";
 
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $params = [
+        'utilisateur_id' => $utilisateurId
+    ];
+
+    $recherche = trim($recherche);
+
+    if ($recherche !== '') {
+
+        $sql .= " AND c.nom LIKE :recherche";
+
+        $params['recherche'] = '%' . $recherche . '%';
     }
+
+    $sql .= " GROUP BY c.id, c.nom, c.date_creation
+              ORDER BY c.nom ASC";
+
+    $stmt = $this->db->prepare($sql);
+
+    $stmt->execute($params);
+
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
 
     // Ajouter une catégorie
     public function ajouter(

@@ -103,6 +103,16 @@ $router->post(
 
 // GESTION DES SOUVENIRS
 
+// Favoris
+$router->get('/favoris', [
+    SouvenirController::class, 'favoris'
+]);
+
+// Basculer l'etat favori depuis la liste ou la page favoris
+$router->post('/souvenirs/@id:[0-9]+/favori', [
+    SouvenirController::class, 'basculerFavori'
+]);
+
 // Liste et recherche
 $router->get('/souvenirs', [
     SouvenirController::class, 'index'
