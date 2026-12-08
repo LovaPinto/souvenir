@@ -346,6 +346,149 @@ class SouvenirController
     }
 
     // ==========================================
+    // CORBEILLE
+    // ==========================================
+
+    public function corbeille(): void
+    {
+        $recherche = $_GET['recherche'] ?? '';
+        $recherche = is_string($recherche)
+            ? trim($recherche)
+            : '';
+
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $limite = 5;
+        $total = $this->model->compterCorbeille($this->utilisateurId);
+        $totalResultats = $this->model->compterCorbeille(
+            $this->utilisateurId,
+            $recherche
+        );
+        $nombrePages = max(1, (int) ceil($totalResultats / $limite));
+        $page = min($page, $nombrePages);
+        $offset = ($page - 1) * $limite;
+
+        $souvenirs = $this->model->getCorbeille(
+            $this->utilisateurId,
+            $recherche,
+            $limite,
+            $offset
+        );
+        $csrf = $this->csrfToken();
+
+        require __DIR__ . '/../views/corbeille/index.php';
+    }
+
+    /**
+     * @param int|string $id
+     * @return array<string, mixed>
+     */
+    private function trouverSouvenirCorbeille($id): array
+    {
+        if (!ctype_digit((string) $id) || (int) $id <= 0) {
+            http_response_code(404);
+            exit('Identifiant invalide.');
+        }
+
+        $souvenir = $this->model->getCorbeilleById(
+            (int) $id,
+            $this->utilisateurId
+        );
+
+        if ($souvenir === null) {
+            http_response_code(404);
+            exit('Souvenir introuvable dans la corbeille.');
+        }
+
+        return $souvenir;
+    }
+
+    /** @param int|string $id */
+    public function restaurerSouvenir($id): void
+    {
+        $this->verifierCsrf();
+        $this->trouverSouvenirCorbeille($id);
+
+        if (!$this->model->restaurer(
+            (int) $id,
+            $this->utilisateurId
+        )) {
+            http_response_code(404);
+            exit('Souvenir introuvable dans la corbeille.');
+        }
+
+        header('Location: /corbeille?success=restauration', true, 303);
+        exit;
+    }
+
+    /** @param int|string $id */
+    public function confirmerSuppressionDefinitive($id): void
+    {
+        $souvenir = $this->trouverSouvenirCorbeille($id);
+        $csrf = $this->csrfToken();
+        $erreur = '';
+
+        require __DIR__ . '/../views/corbeille/supprimer.php';
+    }
+
+    /** @param int|string $id */
+    public function supprimerDefinitivement($id): void
+    {
+        $this->verifierCsrf();
+        $souvenir = $this->trouverSouvenirCorbeille($id);
+        $csrf = $this->csrfToken();
+        $erreur = '';
+
+        try {
+            if ($this->model->supprimerDefinitivement(
+                (int) $id,
+                $this->utilisateurId
+            )) {
+                header(
+                    'Location: /corbeille?success=suppression',
+                    true,
+                    303
+                );
+                exit;
+            }
+
+            $erreur = 'Impossible de supprimer définitivement le souvenir.';
+        } catch (PDOException $e) {
+            http_response_code(500);
+            $erreur = 'Une erreur est survenue pendant la suppression définitive.';
+        }
+
+        require __DIR__ . '/../views/corbeille/supprimer.php';
+    }
+
+    public function confirmerViderCorbeille(): void
+    {
+        $total = $this->model->compterCorbeille($this->utilisateurId);
+        $csrf = $this->csrfToken();
+        $erreur = '';
+
+        require __DIR__ . '/../views/corbeille/vider.php';
+    }
+
+    public function viderCorbeille(): void
+    {
+        $this->verifierCsrf();
+        $total = $this->model->compterCorbeille($this->utilisateurId);
+        $csrf = $this->csrfToken();
+        $erreur = '';
+
+        try {
+            $this->model->viderCorbeille($this->utilisateurId);
+            header('Location: /corbeille?success=vidage', true, 303);
+            exit;
+        } catch (PDOException $e) {
+            http_response_code(500);
+            $erreur = 'Une erreur est survenue pendant le vidage de la corbeille.';
+        }
+
+        require __DIR__ . '/../views/corbeille/vider.php';
+    }
+
+    // ==========================================
     // FORMULAIRE D'AJOUT
     // ==========================================
 

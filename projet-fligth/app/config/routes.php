@@ -98,6 +98,26 @@ $router->post(
 
 // GESTION DES SOUVENIRS
 
+// Corbeille
+$router->get('/corbeille', [
+    SouvenirController::class, 'corbeille'
+]);
+$router->post('/corbeille/@id:[0-9]+/restaurer', [
+    SouvenirController::class, 'restaurerSouvenir'
+]);
+$router->get('/corbeille/@id:[0-9]+/supprimer', [
+    SouvenirController::class, 'confirmerSuppressionDefinitive'
+]);
+$router->post('/corbeille/@id:[0-9]+/supprimer', [
+    SouvenirController::class, 'supprimerDefinitivement'
+]);
+$router->get('/corbeille/vider', [
+    SouvenirController::class, 'confirmerViderCorbeille'
+]);
+$router->post('/corbeille/vider', [
+    SouvenirController::class, 'viderCorbeille'
+]);
+
 // Favoris
 $router->get('/favoris', [
     SouvenirController::class, 'favoris'

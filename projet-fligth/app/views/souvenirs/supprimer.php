@@ -10,8 +10,8 @@
 <section class="page-heading">
 
     <div>
-        <h1>Supprimer un souvenir</h1>
-        <p>Confirmez la suppression définitive de ce souvenir.</p>
+        <h1>Mettre un souvenir dans la corbeille</h1>
+        <p>Confirmez le déplacement de ce souvenir dans la corbeille.</p>
     </div>
 
     <a href="/souvenirs" class="btn-secondary">
@@ -41,14 +41,14 @@
     <div class="delete-message">
 
         <p>
-            Voulez-vous vraiment supprimer définitivement le souvenir
+            Voulez-vous vraiment déplacer le souvenir
             <strong>
                 <?= htmlspecialchars($souvenir['titre'], ENT_QUOTES, 'UTF-8') ?>
             </strong>
-            ?
+            dans la corbeille ?
         </p>
 
-        <p>Cette action supprimera définitivement le souvenir de la base de données.</p>
+        <p>Vous pourrez le restaurer ou le supprimer définitivement depuis la corbeille.</p>
 
     </div>
 
@@ -73,7 +73,7 @@
             </a>
 
             <button type="submit" class="btn-danger">
-                Confirmer la suppression
+                Mettre dans la corbeille
             </button>
 
         </div>

@@ -101,7 +101,7 @@ class SouvenirPagesTest extends TestCase
         $this->assertStringContainsString('name="csrf"', $output);
         $this->assertStringContainsString('value="test-csrf-token"', $output);
         $this->assertStringContainsString('method="POST"', $output);
-        $this->assertStringContainsString('supprimer définitivement', $output);
+        $this->assertStringContainsString('Mettre dans la corbeille', $output);
     }
 
     public function testSouvenirListUsesPostAndCsrfForFavoriteButton(): void
@@ -266,42 +266,223 @@ class SouvenirPagesTest extends TestCase
         $this->assertSame(0, $this->getFavoriteState(12));
     }
 
-    public function testDeletingSouvenirRemovesItFromDatabaseAndMainList(): void
+    public function testTrashViewShowsCountDeletionDateAndCsrfActions(): void
     {
-        $this->db->exec(
-            "INSERT INTO categorie (id, nom, utilisateur_id)
-             VALUES (3, 'Voyages', 1)"
+        /** @var array<int, array{
+         *     id: int,
+         *     titre: string,
+         *     categorie_nom: string,
+         *     date_souvenir: string,
+         *     lieu: string,
+         *     favori: int,
+         *     deleted_at: string
+         * }> $souvenirs
+         */
+        $souvenirs = [[
+            'id' => 12,
+            'titre' => 'Vacances',
+            'categorie_nom' => 'Voyages',
+            'date_souvenir' => '2026-07-12',
+            'lieu' => 'Nosy Be',
+            'favori' => 0,
+            'deleted_at' => '2026-12-08 10:15:00',
+        ]];
+        $csrf = 'test-csrf-token';
+        $recherche = '';
+        $total = 1;
+        $totalResultats = 1;
+        $nombrePages = 1;
+        $page = 1;
+
+        ob_start();
+        require dirname(__DIR__, 2) . '/app/views/corbeille/index.php';
+        $output = (string) ob_get_clean();
+
+        $this->assertStringContainsString('1 souvenir(s) dans la corbeille', $output);
+        $this->assertStringContainsString('2026-12-08 10:15:00', $output);
+        $this->assertStringContainsString('action="/corbeille/12/restaurer"', $output);
+        $this->assertStringContainsString('value="test-csrf-token"', $output);
+        $this->assertStringContainsString(
+            'href="/corbeille/12/supprimer"',
+            $output
         );
-        $this->db->exec(
-            "INSERT INTO souvenir (
-                id, titre, description, lieu, date_souvenir,
-                categorie_id, utilisateur_id
-            ) VALUES (
-                12, 'Voyage', 'Un beau voyage', 'Nosy Be', '2026-07-12',
-                3, 1
-            )"
+        $this->assertStringContainsString('href="/corbeille/vider"', $output);
+    }
+
+    public function testPermanentDeleteAndEmptyTrashPagesRequirePostAndCsrf(): void
+    {
+        /** @var array{id: int, titre: string} $souvenir */
+        $souvenir = ['id' => 12, 'titre' => 'Vacances'];
+        $csrf = 'test-csrf-token';
+        $erreur = '';
+
+        ob_start();
+        require dirname(__DIR__, 2) . '/app/views/corbeille/supprimer.php';
+        $deleteOutput = (string) ob_get_clean();
+
+        $this->assertStringContainsString('method="POST"', $deleteOutput);
+        $this->assertStringContainsString(
+            'action="/corbeille/12/supprimer"',
+            $deleteOutput
         );
+        $this->assertStringContainsString('value="test-csrf-token"', $deleteOutput);
+
+        $total = 3;
+        ob_start();
+        require dirname(__DIR__, 2) . '/app/views/corbeille/vider.php';
+        $emptyOutput = (string) ob_get_clean();
+
+        $this->assertStringContainsString('3</strong>', $emptyOutput);
+        $this->assertStringContainsString('method="POST"', $emptyOutput);
+        $this->assertStringContainsString('action="/corbeille/vider"', $emptyOutput);
+        $this->assertStringContainsString('value="test-csrf-token"', $emptyOutput);
+    }
+
+    public function testSoftDeleteHidesSouvenirFromMainListAndFavorites(): void
+    {
+        $this->insertCategory(3, 1);
+        $this->insertSouvenir(12, 'Voyage', 1, 3, 1);
 
         $this->assertNotNull($this->model->getById(12, 1));
         $this->assertTrue($this->model->supprimer(12, 1));
-
-        $statement = $this->db->query(
-            'SELECT COUNT(*) FROM souvenir WHERE id = 12'
-        );
-        if ($statement === false) {
-            self::fail('Unable to verify that the souvenir was removed.');
-        }
-
-        $this->assertSame(0, (int) $statement->fetchColumn());
         $this->assertNull($this->model->getById(12, 1));
         $this->assertSame([], $this->model->getAll(1));
+        $this->assertSame([], $this->model->getAll(
+            1,
+            '',
+            0,
+            'recent',
+            5,
+            0,
+            true
+        ));
         $this->assertSame(0, $this->model->compter(1));
+        $this->assertSame(0, $this->model->compter(1, '', 0, true));
+
+        $deleted = $this->model->getCorbeilleById(12, 1);
+        $this->assertNotNull($deleted);
+        $this->assertNotEmpty($deleted['deleted_at']);
+        $this->assertSame(1, $this->model->compterCorbeille(1));
+    }
+
+    public function testTrashSearchAndCountAreScopedToTheOwner(): void
+    {
+        $this->insertCategory(3, 1);
+        $this->insertCategory(4, 2, 'Autres');
+        $this->insertSouvenir(12, 'Vacances à Nosy Be', 1, 3, 0, '2026-12-08 10:00:00');
+        $this->insertSouvenir(13, 'Vacances d’une autre personne', 2, 4, 0, '2026-12-08 10:01:00');
+        $this->insertSouvenir(14, 'Vacances actives', 1, 3);
+
+        $souvenirs = $this->model->getCorbeille(1, 'Vacances');
+
+        $this->assertCount(1, $souvenirs);
+        $this->assertSame('Vacances à Nosy Be', $souvenirs[0]['titre']);
+        $this->assertSame(1, $this->model->compterCorbeille(1, 'Vacances'));
+        $this->assertNull($this->model->getCorbeilleById(13, 1));
+    }
+
+    public function testRestoreOnlyRestoresOwnersDeletedSouvenir(): void
+    {
+        $this->insertCategory(3, 1);
+        $this->insertSouvenir(12, 'Vacances', 1, 3, 1, '2026-12-08 10:00:00');
+
+        $this->assertFalse($this->model->restaurer(12, 2));
+        $this->assertTrue($this->model->restaurer(12, 1));
+        $this->assertNotNull($this->model->getById(12, 1));
+        $this->assertSame(1, $this->model->compter(1, '', 0, true));
+        $this->assertSame(0, $this->model->compterCorbeille(1));
+    }
+
+    public function testPermanentDeleteOnlyRemovesOwnersDeletedSouvenir(): void
+    {
+        $this->insertCategory(3, 1);
+        $this->insertCategory(4, 2, 'Autres');
+        $this->insertSouvenir(12, 'Corbeille', 1, 3, 0, '2026-12-08 10:00:00');
+        $this->insertSouvenir(13, 'Actif', 1, 3);
+        $this->insertSouvenir(14, 'Autre utilisateur', 2, 4, 0, '2026-12-08 10:01:00');
+
+        $this->assertFalse($this->model->supprimerDefinitivement(12, 2));
+        $this->assertFalse($this->model->supprimerDefinitivement(13, 1));
+        $this->assertTrue($this->model->supprimerDefinitivement(12, 1));
+        $this->assertSame(0, $this->countSouvenir(12));
+        $this->assertSame(1, $this->countSouvenir(13));
+        $this->assertSame(1, $this->countSouvenir(14));
+    }
+
+    public function testEmptyTrashRemovesOnlyOwnersDeletedSouvenirs(): void
+    {
+        $this->insertCategory(3, 1);
+        $this->insertCategory(4, 2, 'Autres');
+        $this->insertSouvenir(12, 'Corbeille propriétaire', 1, 3, 0, '2026-12-08 10:00:00');
+        $this->insertSouvenir(13, 'Actif propriétaire', 1, 3);
+        $this->insertSouvenir(14, 'Corbeille autre', 2, 4, 0, '2026-12-08 10:01:00');
+
+        $this->assertSame(1, $this->model->viderCorbeille(1));
+        $this->assertSame(0, $this->countSouvenir(12));
+        $this->assertSame(1, $this->countSouvenir(13));
+        $this->assertSame(1, $this->countSouvenir(14));
     }
 
     private function getFavoriteState(int $id): int
     {
         $statement = $this->db->prepare(
             'SELECT favori FROM souvenir WHERE id = :id'
+        );
+        $statement->execute(['id' => $id]);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    private function insertCategory(
+        int $id,
+        int $utilisateurId,
+        string $nom = 'Voyages'
+    ): void {
+        $statement = $this->db->prepare(
+            'INSERT INTO categorie (id, nom, utilisateur_id)
+             VALUES (:id, :nom, :utilisateur_id)'
+        );
+        $statement->execute([
+            'id' => $id,
+            'nom' => $nom,
+            'utilisateur_id' => $utilisateurId,
+        ]);
+    }
+
+    private function insertSouvenir(
+        int $id,
+        string $titre,
+        int $utilisateurId,
+        int $categorieId,
+        int $favori = 0,
+        ?string $deletedAt = null
+    ): void {
+        $statement = $this->db->prepare(
+            'INSERT INTO souvenir (
+                id, titre, description, lieu, date_souvenir,
+                categorie_id, utilisateur_id, favori, deleted_at
+            ) VALUES (
+                :id, :titre, :description, :lieu, :date_souvenir,
+                :categorie_id, :utilisateur_id, :favori, :deleted_at
+            )'
+        );
+        $statement->execute([
+            'id' => $id,
+            'titre' => $titre,
+            'description' => 'Description',
+            'lieu' => 'Lieu',
+            'date_souvenir' => '2026-07-12',
+            'categorie_id' => $categorieId,
+            'utilisateur_id' => $utilisateurId,
+            'favori' => $favori,
+            'deleted_at' => $deletedAt,
+        ]);
+    }
+
+    private function countSouvenir(int $id): int
+    {
+        $statement = $this->db->prepare(
+            'SELECT COUNT(*) FROM souvenir WHERE id = :id'
         );
         $statement->execute(['id' => $id]);
 

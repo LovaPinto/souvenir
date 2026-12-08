@@ -570,6 +570,11 @@ button.btn-primary {
     margin: 0;
 }
 
+.table-action-form {
+    display: inline;
+    margin: 0;
+}
+
 .favorite-toggle {
     padding: 0;
     border: 0;
