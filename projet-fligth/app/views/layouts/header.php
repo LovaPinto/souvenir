@@ -1,4 +1,6 @@
 <?php
+$utilisateur = $utilisateur ?? \App\Utils\AuthContext::user();
+
 $prenomUtilisateur = '';
 $roleUtilisateur = '';
 

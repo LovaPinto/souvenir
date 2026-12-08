@@ -14,6 +14,7 @@
  * the raw array and no $app. Skip full wiring in that CLI context.
  */
 
+use App\Utils\AuthContext;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use Dice\Dice;
@@ -108,6 +109,9 @@ if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
+
+// Expose la session aux vues PHP (layouts) pour connaître l'utilisateur courant.
+AuthContext::setSession($session);
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)

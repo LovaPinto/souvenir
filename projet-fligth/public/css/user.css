@@ -100,6 +100,19 @@ a {
     margin: 20px 10px;
 }
 
+.logout-form {
+    margin: 0;
+}
+
+.logout-btn {
+    width: 100%;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+}
+
 .sidebar-bottom {
     margin-top: auto;
     padding: 25px;

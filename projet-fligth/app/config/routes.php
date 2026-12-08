@@ -11,6 +11,8 @@
 use App\Controller\AuthController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
+use App\Controller\UtilisateurController;
+use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
@@ -39,7 +41,7 @@ $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
     $router->get('/categories', [CategorieController::class, 'index']);
 
-    // Espace personnel — accessible à tout utilisateur connecté (USER ou ADMIN)
+    // Espace personnel - accessible à tout utilisateur connecté (USER ou ADMIN)
     $router->group('', function (Router $router) {
         $router->get('/dashboard', [DashboardController::class, 'index']);
     }, [AuthMiddleware::class]);
@@ -60,6 +62,29 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/inscription/traitement', [AuthController::class, 'register']);
         $router->post('/logout', [AuthController::class, 'logout']);
         $router->get('/me', [AuthController::class, 'me']);
+
+        // Gestion des utilisateurs - réservé aux administrateurs
+        $router->group('', function (Router $router) {
+            $router->get(
+                '/utilisateurs',
+                [UtilisateurController::class, 'index']
+            );
+
+            $router->get(
+                '/utilisateurs/ajouter',
+                [UtilisateurController::class, 'ajouter']
+            );
+
+            $router->post(
+                '/utilisateurs/ajouter',
+                [UtilisateurController::class, 'enregistrer']
+            );
+
+            $router->post(
+                '/utilisateurs/@id:[0-9]+/desactiver',
+                [UtilisateurController::class, 'desactiver']
+            );
+        }, [AuthMiddleware::class, AdminMiddleware::class]);
     }
 }, [SecurityHeadersMiddleware::class]);
 

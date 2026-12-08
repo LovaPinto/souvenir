@@ -16,7 +16,7 @@ class UtilisateurModel
     }
 
     /**
-     * Rechercher un utilisateur par email.
+     * Rechercher un utilisateur actif par email.
      *
      * @return array<string, mixed>|false
      */
@@ -30,10 +30,12 @@ class UtilisateurModel
                 u.email,
                 u.mot_de_passe,
                 u.role_id,
+                u.status,
                 r.nom AS role
             FROM utilisateur u
             LEFT JOIN role r ON r.id = u.role_id
             WHERE u.email = :email
+              AND u.status = 'actif'
             LIMIT 1
         ";
 
@@ -46,6 +48,52 @@ class UtilisateurModel
         $result = $stmt->fetch(PDO::FETCH_ASSOC);
 
         return is_array($result) ? $result : false;
+    }
+
+    /**
+     * Lister les utilisateurs inscrits actifs.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getActifs(): array
+    {
+        $sql = "
+            SELECT
+                u.id,
+                u.nom,
+                u.prenom,
+                u.email,
+                u.status,
+                r.nom AS role
+            FROM utilisateur u
+            LEFT JOIN role r ON r.id = u.role_id
+            WHERE u.status = 'actif'
+            ORDER BY u.id DESC
+        ";
+
+        $stmt = $this->db->query($sql);
+
+        if ($stmt === false) {
+            return [];
+        }
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Désactiver un utilisateur (soft delete).
+     */
+    public function desactiver(int $id): bool
+    {
+        $stmt = $this->db->prepare("
+            UPDATE utilisateur
+            SET status = 'inactif'
+            WHERE id = :id AND status = 'actif'
+        ");
+
+        $stmt->execute([':id' => $id]);
+
+        return $stmt->rowCount() > 0;
     }
 
     /**
@@ -77,6 +125,27 @@ class UtilisateurModel
         string $email,
         string $motDePasseHash
     ): int {
+        return $this->creerAvecRole($nom, $prenom, $email, $motDePasseHash, 'USER');
+    }
+
+    /**
+     * Créer un utilisateur avec un rôle explicite (USER ou ADMIN).
+     *
+     * @return int Identifiant de l'utilisateur créé
+     */
+    public function creerAvecRole(
+        string $nom,
+        string $prenom,
+        string $email,
+        string $motDePasseHash,
+        string $role
+    ): int {
+        $role = strtoupper($role);
+
+        if (!in_array($role, ['USER', 'ADMIN'], true)) {
+            throw new \InvalidArgumentException('Rôle invalide.');
+        }
+
         $sql = "
             INSERT INTO utilisateur (nom, prenom, email, mot_de_passe, role_id)
             VALUES (
@@ -84,7 +153,7 @@ class UtilisateurModel
                 :prenom,
                 :email,
                 :mot_de_passe,
-                (SELECT id FROM role WHERE nom = 'USER' LIMIT 1)
+                (SELECT id FROM role WHERE nom = :role LIMIT 1)
             )
         ";
 
@@ -95,6 +164,7 @@ class UtilisateurModel
             ':prenom' => $prenom,
             ':email' => $email,
             ':mot_de_passe' => $motDePasseHash,
+            ':role' => $role,
         ]);
 
         return (int) $this->db->lastInsertId();
