@@ -10,6 +10,11 @@ creer un fichier de sql dans migrations
 puis executer le
 ~~php migrate~~ pour executer la migration 
 
+# util
+ cd projet-fligth\app\database
+sqlite3 database.sqlite
+.table
+
 
 # migration avec run way(document)
 ### creer une model pour migration 

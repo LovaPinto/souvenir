@@ -30,6 +30,8 @@ $router->group('', function (Router $router) use ($config) {
 
         $router->get('/login', [AuthController::class, 'showLogin']);
         $router->post('/login/traitement', [AuthController::class, 'login']);
+        $router->get('/inscription', [AuthController::class, 'showRegister']);
+        $router->post('/inscription/traitement', [AuthController::class, 'register']);
         $router->post('/logout', [AuthController::class, 'logout']);
         $router->get('/me', [AuthController::class, 'me']);
     }

@@ -47,6 +47,71 @@ class AuthController
     }
 
     // =================================
+    // AFFICHER LA PAGE D'INSCRIPTION
+    // =================================
+
+    public function showRegister(): void
+    {
+        $this->app->render('register', [
+            'title' => 'Inscription',
+            'error' => $this->session->get('register_error'),
+        ]);
+
+        $this->session->delete('register_error');
+    }
+
+    // =================================
+    // INSCRIPTION
+    // =================================
+
+    public function register(): void
+    {
+        $request = $this->app->request();
+
+        $nom = trim((string) ($request->data['nom'] ?? ''));
+        $prenom = trim((string) ($request->data['prenom'] ?? ''));
+        $email = strtolower(trim((string) ($request->data['email'] ?? '')));
+        $password = (string) ($request->data['mot_de_passe'] ?? '');
+        $confirmation = (string) ($request->data['confirmation'] ?? '');
+
+        $registerUrl = $this->baseUrl() . 'inscription';
+
+        // Validation des données
+        if ($nom === '' || $prenom === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->session->set('register_error', 'Veuillez renseigner des informations valides.');
+            $this->app->redirect($registerUrl);
+            return;
+        }
+
+        if (strlen($password) < 8) {
+            $this->session->set('register_error', 'Le mot de passe doit contenir au moins 8 caractères.');
+            $this->app->redirect($registerUrl);
+            return;
+        }
+
+        if ($password !== $confirmation) {
+            $this->session->set('register_error', 'Les mots de passe ne correspondent pas.');
+            $this->app->redirect($registerUrl);
+            return;
+        }
+
+        // Vérifier que l'email n'est pas déjà utilisé
+        if ($this->utilisateurModel->emailExiste($email)) {
+            $this->session->set('register_error', 'Cet e-mail est déjà utilisé.');
+            $this->app->redirect($registerUrl);
+            return;
+        }
+
+        // Hachage du mot de passe
+        $motDePasseHash = password_hash($password, PASSWORD_DEFAULT);
+
+        // Création de l'utilisateur avec le rôle USER par défaut
+        $this->utilisateurModel->creer($nom, $prenom, $email, $motDePasseHash);
+
+        $this->app->redirect($this->baseUrl() . 'login');
+    }
+
+    // =================================
     // CONNEXION
     // =================================
 
