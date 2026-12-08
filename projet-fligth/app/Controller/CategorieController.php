@@ -16,7 +16,7 @@ class CategorieController
     private Session $session;
 
     // Utilisateur provisoire pour les tests locaux
-    private int $utilisateurId = 1;
+    private int $utilisateurId = 0;
 
     // ==========================================
     // CONSTRUCTEUR
@@ -26,45 +26,15 @@ class CategorieController
     {
         $this->session = $session;
 
-        // Autoriser uniquement les tests locaux
-        if (
-            PHP_SAPI !== 'cli-server' ||
-            !in_array(
-                $_SERVER['REMOTE_ADDR'] ?? '',
-                ['127.0.0.1', '::1'],
-                true
-            )
-        ) {
-            http_response_code(403);
-            exit('Accès interdit.');
-        }
+        $user = $this->session->get('utilisateur');
+        $this->utilisateurId = is_array($user) ? (int) ($user['id'] ?? 0) : 0;
 
-        // Recuperer le chemin reel de la base
-        $chemin = realpath(
-            __DIR__ . '/../database/database.sqlite'
-        );
+        $db = new PDO('sqlite:' . __DIR__ . '/../database/database.sqlite');
+        $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $db->exec('PRAGMA foreign_keys = ON');
 
-        if ($chemin === false) {
-            http_response_code(500);
-            exit('Base de données introuvable.');
-        }
-
-        // Connexion SQLite3
-        $this->db = new PDO('sqlite:' . $chemin);
-
-        $this->db->setAttribute(
-            PDO::ATTR_ERRMODE,
-            PDO::ERRMODE_EXCEPTION
-        );
-
-        $this->db->exec('PRAGMA foreign_keys = ON');
-
-        $this->model = new Categorie($this->db);
+        $this->model = new Categorie($db);
     }
-
-    // ==========================================
-    // PROTECTION CSRF
-    // ==========================================
 
     private function csrfToken(): string
     {
@@ -197,14 +167,7 @@ class CategorieController
             $this->db->query('PRAGMA database_list')
                 ->fetchAll(PDO::FETCH_ASSOC)
         );
-
-
-        echo "\n4. UTILISATEUR ACTUEL\n";
-
-        echo $this->utilisateurId . "\n";
-
-
-        echo "\n5. UTILISATEURS DANS LA BASE\n";
+echo "\n5. UTILISATEURS DANS LA BASE\n";
 
         print_r(
             $this->db->query(

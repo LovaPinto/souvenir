@@ -1,0 +1,1 @@
+ALTER TABLE utilisateur add columns status VARCHAR(20) DEFAULT 'active';

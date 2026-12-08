@@ -17,7 +17,7 @@ class SouvenirController
     private Session $session;
 
     // Utilisateur provisoire pour les tests locaux
-    private int $utilisateurId = 1;
+    private int $utilisateurId = 0;
 
     // ==========================================
     // CONSTRUCTEUR ET CONNEXION SQLITE3
@@ -27,38 +27,60 @@ class SouvenirController
     {
         $this->session = $session;
 
-        // Autoriser uniquement les tests locaux
-        if (
-            PHP_SAPI !== 'cli-server' ||
-            !in_array(
-                $_SERVER['REMOTE_ADDR'] ?? '',
-                ['127.0.0.1', '::1'],
-                true
-            )
-        ) {
-            http_response_code(403);
-            exit('Accès interdit.');
-        }
+        $user = $this->session->get('utilisateur');
+        $this->utilisateurId = is_array($user) ? (int) ($user['id'] ?? 0) : 0;
 
-        $db = new PDO(
-            'sqlite:' . __DIR__ . '/../database/database.sqlite'
-        );
-
-        $db->setAttribute(
-            PDO::ATTR_ERRMODE,
-            PDO::ERRMODE_EXCEPTION
-        );
-
+        $db = new PDO('sqlite:' . __DIR__ . '/../database/database.sqlite');
+        $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $db->exec('PRAGMA foreign_keys = ON');
 
         $this->model = new Souvenir($db);
-
         $this->categorieModel = new Categorie($db);
     }
 
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Model\Souvenir;
+use App\Model\Categorie;
+use flight\Session;
+use PDO;
+use PDOException;
+
+class SouvenirController
+{
+    private Souvenir $model;
+    private Categorie $categorieModel;
+    private Session $session;
+
+    // Utilisateur provisoire pour les tests locaux
+    private int $utilisateurId = 1;
+
     // ==========================================
-    // PROTECTION CSRF
+    // CONSTRUCTEUR ET CONNEXION SQLITE3
     // ==========================================
+
+        // ==========================================
+    // CONSTRUCTEUR ET CONNEXION SQLITE3
+    // ==========================================
+
+    public function __construct(Session $session)
+    {
+        $this->session = $session;
+
+        $user = $this->session->get('utilisateur');
+        $this->utilisateurId = is_array($user) ? (int) ($user['id'] ?? 0) : 0;
+
+        $db = new PDO('sqlite:' . __DIR__ . '/../database/database.sqlite');
+        $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $db->exec('PRAGMA foreign_keys = ON');
+
+        $this->model = new Souvenir($db);
+        $this->categorieModel = new Categorie($db);
+    }
 
     private function csrfToken(): string
     {

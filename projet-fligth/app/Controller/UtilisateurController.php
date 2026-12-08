@@ -23,9 +23,13 @@ class UtilisateurController
     /** @var UtilisateurModel */
     private $utilisateurModel;
 
+    /** @var SimplePdo */
+    private $db;
+
     public function __construct(Engine $app, SimplePdo $db, Session $session)
     {
         $this->app = $app;
+        $this->db = $db;
         $this->session = $session;
         $this->utilisateurModel = new UtilisateurModel($db);
     }
@@ -35,7 +39,10 @@ class UtilisateurController
         $csrf = $this->csrfToken();
         $erreur = $this->consommerFlash('utilisateur_error');
         $succes = $this->consommerFlash('utilisateur_success');
-        $utilisateurs = $this->utilisateurModel->getActifs();
+
+        $model = new UtilisateurModel($this->db);
+        $utilisateurs = $model->getAll('actif');
+
         $utilisateurConnecteId = (int) (($this->session->get('utilisateur')['id'] ?? 0));
 
         require __DIR__ . '/../views/utilisateurs/index.php';
