@@ -7,13 +7,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (nom, prénom) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (nom, prénom) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
+| Membre 1 (nom, prénom) | LovaPinto |
+| ETU 1 (numéro étudiant du membre 1) | 4526 |
+| Membre 2 (nom, prénom) | Tsiky2006 |
+| ETU 2 (numéro étudiant du membre 2) | 4139 |
 | Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Nom du projet | Mes souvenirs |
+| Adresse du dépôt Git | https://github.com/LovaPinto/souvenir/tree/main/projet-fligth |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -24,9 +24,9 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Organisation du binôme | À faire | … |
-| 2 | Environnement installé | À faire | … |
-| 3 | Premier « Hello » avec Flight | À faire | … |
-| 4 | Cahier des charges lu et note de recherche commencée | À faire | … |
+| 2 | Environnement installé | À faire | Terminé |
+| 3 | Premier « Hello » avec Flight | À faire | Terminé |
+| 4 | Cahier des charges lu et note de recherche commencée | À faire | En cours |
 | 5 | Modèle de données et base SQLite | À faire | … |
 | 6 | Première entité de bout en bout (clients) | À faire | … |
 | 7 | Authentification et rôles | À faire | … |

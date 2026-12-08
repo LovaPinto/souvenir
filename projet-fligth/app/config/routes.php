@@ -4,10 +4,11 @@
  * Application routes.
  *
  * @var \flight\net\Router $router
- * @var \flight\Engine<object> $app
+ * @var \flight\Engine $app
  * @var \App\Utils\Config $config
  */
 
+use App\Controller\AuthController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -26,5 +27,10 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/posts', [PostController::class, 'apiIndex']);
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
         });
+
+        $router->get('/login', [AuthController::class, 'showLogin']);
+        $router->post('/login/traitement', [AuthController::class, 'login']);
+        $router->post('/logout', [AuthController::class, 'logout']);
+        $router->get('/me', [AuthController::class, 'me']);
     }
 }, [SecurityHeadersMiddleware::class]);
