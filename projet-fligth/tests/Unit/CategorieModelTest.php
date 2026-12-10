@@ -72,6 +72,44 @@ class CategorieModelTest extends TestCase
         $this->assertSame(2, $this->model->compter());
     }
 
+    public function testGetAllFiltreAvecEtSansSouvenirs(): void
+    {
+        $this->model->ajouter('Avec');
+        $avecId = (int) $this->db->lastInsertId();
+
+        $this->model->ajouter('Sans');
+
+        $insert = $this->db->prepare(
+            'INSERT INTO souvenir (categorie_id, utilisateur_id, deleted_at)
+             VALUES (?, ?, ?)'
+        );
+        $insert->execute([$avecId, 1, null]);
+
+        $avec = $this->model->getAll('', 'avec');
+        $sans = $this->model->getAll('', 'sans');
+
+        $this->assertSame(['Avec'], array_column($avec, 'nom'));
+        $this->assertSame(['Sans'], array_column($sans, 'nom'));
+        $this->assertSame(1, $this->model->compter('', 'avec'));
+        $this->assertSame(1, $this->model->compter('', 'sans'));
+    }
+
+    public function testGetAllPaginationEtCompterFiltre(): void
+    {
+        $this->model->ajouter('Alpha');
+        $this->model->ajouter('Beta');
+        $this->model->ajouter('Gamma');
+
+        $this->assertCount(2, $this->model->getAll('', 'tous', 2, 0));
+        $this->assertCount(1, $this->model->getAll('', 'tous', 2, 2));
+
+        $this->assertSame(3, $this->model->compter('', 'tous'));
+        $this->assertSame(1, $this->model->compter('alph', 'tous'));
+
+        $resultat = $this->model->getAll('alph', 'tous', 10, 0);
+        $this->assertSame(['Alpha'], array_column($resultat, 'nom'));
+    }
+
     public function testGetByIdAndModifier(): void
     {
         $this->model->ajouter('Amis');

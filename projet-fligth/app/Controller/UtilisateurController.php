@@ -35,7 +35,66 @@ class UtilisateurController
         $csrf = $this->csrfToken();
         $erreur = $this->consommerFlash('utilisateur_error');
         $succes = $this->consommerFlash('utilisateur_success');
-        $utilisateurs = $this->utilisateurModel->getActifs();
+
+        $request = $this->app->request();
+
+        $recherche = $request->query['recherche'] ?? '';
+
+        $recherche = is_string($recherche)
+            ? trim($recherche)
+            : '';
+
+        $role = $request->query['role'] ?? '';
+
+        if (!is_string($role)) {
+            $role = '';
+        }
+
+        $role = strtoupper($role);
+
+        if (!in_array($role, ['', 'ADMIN', 'USER'], true)) {
+            $role = '';
+        }
+
+        $statut = $request->query['statut'] ?? 'tous';
+
+        if (
+            !is_string($statut) ||
+            !in_array($statut, ['tous', 'actif', 'inactif'], true)
+        ) {
+            $statut = 'tous';
+        }
+
+        $page = max(
+            1,
+            (int) ($request->query['page'] ?? 1)
+        );
+
+        $limite = 10;
+
+        $total = $this->utilisateurModel->compterRecherche(
+            $recherche,
+            $role,
+            $statut
+        );
+
+        $nombrePages = max(
+            1,
+            (int) ceil($total / $limite)
+        );
+
+        $page = min($page, $nombrePages);
+
+        $offset = ($page - 1) * $limite;
+
+        $utilisateurs = $this->utilisateurModel->rechercher(
+            $recherche,
+            $role,
+            $statut,
+            $limite,
+            $offset
+        );
+
         $utilisateurConnecteId = (int) (($this->session->get('utilisateur')['id'] ?? 0));
 
         require __DIR__ . '/../views/utilisateurs/index.php';

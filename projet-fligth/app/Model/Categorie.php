@@ -17,10 +17,15 @@ class Categorie
 
     // Afficher et rechercher les catégories (catégories globales, uniques)
     /**
+     * @param string $filtre tous|avec|sans
      * @return array<int, array<string, mixed>>
      */
-    public function getAll(string $recherche = ''): array
-    {
+    public function getAll(
+        string $recherche = '',
+        string $filtre = 'tous',
+        int $limite = 0,
+        int $offset = 0
+    ): array {
         $sql = "SELECT c.id, c.nom, c.date_creation,
                        COUNT(s.id) AS nombre_souvenirs
                 FROM categorie c
@@ -28,24 +33,62 @@ class Categorie
                     ON s.categorie_id = c.id
                     AND s.deleted_at IS NULL
                 WHERE c.nom LIKE :recherche
-                GROUP BY c.id, c.nom, c.date_creation
-                ORDER BY c.nom ASC";
+                GROUP BY c.id, c.nom, c.date_creation";
+
+        if ($filtre === 'avec') {
+            $sql .= " HAVING COUNT(s.id) > 0";
+        } elseif ($filtre === 'sans') {
+            $sql .= " HAVING COUNT(s.id) = 0";
+        }
+
+        $sql .= " ORDER BY c.nom ASC";
+
+        if ($limite > 0) {
+            $sql .= " LIMIT :limite OFFSET :offset";
+        }
+
+        $stmt = $this->db->prepare($sql);
+
+        $stmt->bindValue(':recherche', '%' . $recherche . '%', PDO::PARAM_STR);
+
+        if ($limite > 0) {
+            $stmt->bindValue(':limite', $limite, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
+        }
+
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // Compter les catégories (avec recherche et filtre optionnels)
+    /**
+     * @param string $filtre tous|avec|sans
+     */
+    public function compter(string $recherche = '', string $filtre = 'tous'): int
+    {
+        $sql = "SELECT COUNT(*) FROM (
+                    SELECT c.id
+                    FROM categorie c
+                    LEFT JOIN souvenir s
+                        ON s.categorie_id = c.id
+                        AND s.deleted_at IS NULL
+                    WHERE c.nom LIKE :recherche
+                    GROUP BY c.id";
+
+        if ($filtre === 'avec') {
+            $sql .= " HAVING COUNT(s.id) > 0";
+        } elseif ($filtre === 'sans') {
+            $sql .= " HAVING COUNT(s.id) = 0";
+        }
+
+        $sql .= ") AS filtrees";
 
         $stmt = $this->db->prepare($sql);
 
         $stmt->execute([
             'recherche' => '%' . $recherche . '%'
         ]);
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    // Compter les catégories
-    public function compter(): int
-    {
-        $stmt = $this->db->prepare("SELECT COUNT(*) FROM categorie");
-
-        $stmt->execute();
 
         return (int) $stmt->fetchColumn();
     }

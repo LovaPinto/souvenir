@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require __DIR__ . '/../layouts/header.php';
 
 $csrf = $csrf ?? '';
@@ -6,12 +6,18 @@ $erreur = $erreur ?? '';
 $succes = $succes ?? '';
 $utilisateurs = $utilisateurs ?? [];
 $utilisateurConnecteId = $utilisateurConnecteId ?? 0;
+$recherche = $recherche ?? '';
+$role = $role ?? '';
+$statut = $statut ?? 'tous';
+$page = $page ?? 1;
+$nombrePages = $nombrePages ?? 1;
+$total = $total ?? count($utilisateurs);
 ?>
 
 <section class="page-heading">
     <div>
         <h1>Utilisateurs inscrits</h1>
-        <p>Liste des utilisateurs actifs. La désactivation ne supprime pas le compte de la base.</p>
+        <p>Filtrez les utilisateurs par rôle ou statut. La désactivation ne supprime pas le compte de la base.</p>
     </div>
 
     <a href="/utilisateurs/ajouter" class="btn-primary">
@@ -32,6 +38,74 @@ $utilisateurConnecteId = $utilisateurConnecteId ?? 0;
 <?php endif; ?>
 
 <section class="panel">
+
+    <!-- RECHERCHE ET FILTRES -->
+
+    <form method="GET" action="/utilisateurs" class="search-form">
+
+        <input
+            type="search"
+            name="recherche"
+            placeholder="Rechercher par nom, prénom ou e-mail..."
+            value="<?= htmlspecialchars(
+                $recherche,
+                ENT_QUOTES,
+                'UTF-8'
+            ) ?>"
+        >
+
+        <!-- FILTRE PAR ROLE -->
+
+        <select name="role">
+
+            <option value="" <?= $role === '' ? 'selected' : '' ?>>
+                Tous les rôles
+            </option>
+
+            <option value="ADMIN" <?= $role === 'ADMIN' ? 'selected' : '' ?>>
+                Administrateurs
+            </option>
+
+            <option value="USER" <?= $role === 'USER' ? 'selected' : '' ?>>
+                Utilisateurs
+            </option>
+
+        </select>
+
+        <!-- FILTRE PAR STATUT -->
+
+        <select name="statut">
+
+            <option value="tous" <?= $statut === 'tous' ? 'selected' : '' ?>>
+                Tous les statuts
+            </option>
+
+            <option value="actif" <?= $statut === 'actif' ? 'selected' : '' ?>>
+                Actifs
+            </option>
+
+            <option value="inactif" <?= $statut === 'inactif' ? 'selected' : '' ?>>
+                Inactifs
+            </option>
+
+        </select>
+
+        <button type="submit" class="btn-primary">
+            Rechercher
+        </button>
+
+        <a href="/utilisateurs" class="btn-secondary">
+            Réinitialiser
+        </a>
+
+    </form>
+
+    <p class="result-count">
+
+        <?= (int) $total ?> utilisateur(s) trouvé(s)
+
+    </p>
+
     <div class="table-container">
         <table class="data-table">
             <thead>
@@ -81,6 +155,45 @@ $utilisateurConnecteId = $utilisateurConnecteId ?? 0;
             </tbody>
         </table>
     </div>
+
+    <!-- PAGINATION -->
+
+    <?php if ($nombrePages > 1): ?>
+
+        <div class="pagination">
+
+            <?php for ($i = 1; $i <= $nombrePages; $i++): ?>
+
+                <?php
+
+                $url = '/utilisateurs?' . http_build_query([
+                    'recherche' => $recherche,
+                    'role' => $role,
+                    'statut' => $statut,
+                    'page' => $i
+                ]);
+
+                ?>
+
+                <a
+                    href="<?= htmlspecialchars(
+                        $url,
+                        ENT_QUOTES,
+                        'UTF-8'
+                    ) ?>"
+                    class="page-link <?= $page === $i ? 'active' : '' ?>"
+                >
+
+                    <?= $i ?>
+
+                </a>
+
+            <?php endfor; ?>
+
+        </div>
+
+    <?php endif; ?>
+
 </section>
 
 <?php require __DIR__ . '/../layouts/footer.php'; ?>

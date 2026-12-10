@@ -166,14 +166,47 @@ class CategorieController
 
     public function index(): void
     {
-        $recherche = $_GET['recherche'] ?? '';
+        $request = $this->app->request();
 
-        if (!is_string($recherche)) {
+        $recherche = $request->query['recherche'] ?? '';
 
-            $recherche = '';
+        $recherche = is_string($recherche)
+            ? trim($recherche)
+            : '';
+
+        $filtre = $request->query['filtre'] ?? 'tous';
+
+        if (
+            !is_string($filtre) ||
+            !in_array($filtre, ['tous', 'avec', 'sans'], true)
+        ) {
+            $filtre = 'tous';
         }
 
-        $categories = $this->model->getAll($recherche);
+        $page = max(
+            1,
+            (int) ($request->query['page'] ?? 1)
+        );
+
+        $limite = 10;
+
+        $total = $this->model->compter($recherche, $filtre);
+
+        $nombrePages = max(
+            1,
+            (int) ceil($total / $limite)
+        );
+
+        $page = min($page, $nombrePages);
+
+        $offset = ($page - 1) * $limite;
+
+        $categories = $this->model->getAll(
+            $recherche,
+            $filtre,
+            $limite,
+            $offset
+        );
 
         require __DIR__ . '/../views/categories/index.php';
     }

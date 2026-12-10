@@ -131,4 +131,48 @@ class UtilisateurModelTest extends TestCase
         $this->assertTrue($model->desactiver($id));
         $this->assertFalse($model->findByEmail('deactivate@example.com'));
     }
+
+    public function testRechercherFiltreParRole(): void
+    {
+        $model = new UtilisateurModel($this->db);
+        $model->creerAvecRole('Admin', 'Alice', 'alice@example.com', 'hash', 'ADMIN');
+        $model->creer('User', 'Bob', 'bob@example.com', 'hash');
+
+        $admins = $model->rechercher('', 'ADMIN', 'tous', 10, 0);
+
+        $this->assertCount(1, $admins);
+        $this->assertSame('alice@example.com', $admins[0]['email']);
+        $this->assertSame(1, $model->compterRecherche('', 'ADMIN', 'tous'));
+    }
+
+    public function testRechercherParTexteEtStatut(): void
+    {
+        $model = new UtilisateurModel($this->db);
+        $model->creer('Martin', 'Alice', 'alice@example.com', 'hash');
+        $id = (int) $this->db->lastInsertId();
+        $model->creer('Durand', 'Bob', 'bob@example.com', 'hash');
+
+        $model->desactiver($id);
+
+        $this->assertCount(0, $model->rechercher('Alice', '', 'actif', 10, 0));
+
+        $inactifs = $model->rechercher('Alice', '', 'inactif', 10, 0);
+
+        $this->assertCount(1, $inactifs);
+        $this->assertSame('alice@example.com', $inactifs[0]['email']);
+        $this->assertSame(1, $model->compterRecherche('Alice', '', 'inactif'));
+    }
+
+    public function testRechercherPagination(): void
+    {
+        $model = new UtilisateurModel($this->db);
+
+        for ($i = 1; $i <= 3; $i++) {
+            $model->creer('Nom' . $i, 'Prenom' . $i, 'u' . $i . '@example.com', 'hash');
+        }
+
+        $this->assertCount(2, $model->rechercher('', '', 'tous', 2, 0));
+        $this->assertCount(1, $model->rechercher('', '', 'tous', 2, 2));
+        $this->assertSame(3, $model->compterRecherche('', '', 'tous'));
+    }
 }

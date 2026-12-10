@@ -84,6 +84,118 @@ class UtilisateurModel
     }
 
     /**
+     * Lister les utilisateurs avec recherche, filtres et pagination.
+     *
+     * @param string $role   ''|'ADMIN'|'USER'
+     * @param string $statut 'tous'|'actif'|'inactif'
+     * @return array<int, array<string, mixed>>
+     */
+    public function rechercher(
+        string $recherche = '',
+        string $role = '',
+        string $statut = 'tous',
+        int $limite = 10,
+        int $offset = 0
+    ): array {
+        [$where, $params] = $this->construireFiltres($recherche, $role, $statut);
+
+        $sql = "
+            SELECT
+                u.id,
+                u.nom,
+                u.prenom,
+                u.email,
+                u.status,
+                r.nom AS role
+            FROM utilisateur u
+            LEFT JOIN role r ON r.id = u.role_id
+            WHERE " . $where . "
+            ORDER BY u.id DESC
+            LIMIT :limite OFFSET :offset
+        ";
+
+        $stmt = $this->db->prepare($sql);
+
+        foreach ($params as $cle => $valeur) {
+            $stmt->bindValue($cle, $valeur, PDO::PARAM_STR);
+        }
+
+        $stmt->bindValue(':limite', max(1, $limite), PDO::PARAM_INT);
+        $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
+
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Compter les utilisateurs correspondant à la recherche et aux filtres.
+     *
+     * @param string $role   ''|'ADMIN'|'USER'
+     * @param string $statut 'tous'|'actif'|'inactif'
+     */
+    public function compterRecherche(
+        string $recherche = '',
+        string $role = '',
+        string $statut = 'tous'
+    ): int {
+        [$where, $params] = $this->construireFiltres($recherche, $role, $statut);
+
+        $sql = "
+            SELECT COUNT(*)
+            FROM utilisateur u
+            LEFT JOIN role r ON r.id = u.role_id
+            WHERE " . $where . "
+        ";
+
+        $stmt = $this->db->prepare($sql);
+
+        foreach ($params as $cle => $valeur) {
+            $stmt->bindValue($cle, $valeur, PDO::PARAM_STR);
+        }
+
+        $stmt->execute();
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * Construire la clause WHERE et ses paramètres.
+     *
+     * @return array{0: string, 1: array<string, string>}
+     */
+    private function construireFiltres(
+        string $recherche,
+        string $role,
+        string $statut
+    ): array {
+        $conditions = ['1 = 1'];
+        $params = [];
+
+        $recherche = trim($recherche);
+
+        if ($recherche !== '') {
+            $conditions[] = '(u.nom LIKE :recherche OR u.prenom LIKE :recherche OR u.email LIKE :recherche)';
+            $params[':recherche'] = '%' . $recherche . '%';
+        }
+
+        $role = strtoupper($role);
+
+        if (in_array($role, ['ADMIN', 'USER'], true)) {
+            $conditions[] = 'r.nom = :role';
+            $params[':role'] = $role;
+        }
+
+        if ($statut === 'actif') {
+            $conditions[] = 'u.status IN ' . self::ACTIVE_STATUSES;
+        } elseif ($statut === 'inactif') {
+            $conditions[] = 'u.status NOT IN ' . self::ACTIVE_STATUSES;
+        }
+
+        return [implode(' AND ', $conditions), $params];
+    }
+
+    /**
      * Désactiver un utilisateur (soft delete).
      */
     public function desactiver(int $id): bool
