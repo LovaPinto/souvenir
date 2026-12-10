@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Categorie;
+use flight\Engine;
 use flight\Session;
 use PDO;
 use PDOException;
@@ -13,16 +14,15 @@ class CategorieController
 {
     private Categorie $model;
     private Session $session;
-
-    // Utilisateur fictif pour les tests
-    private int $utilisateurId = 1;
+    private Engine $app;
 
     // ==========================================
     // CONSTRUCTEUR
     // ==========================================
 
-    public function __construct(Session $session)
+    public function __construct(Engine $app, Session $session)
     {
+        $this->app = $app;
         $this->session = $session;
 
         // Autoriser uniquement les tests locaux
@@ -113,18 +113,18 @@ class CategorieController
     // RECHERCHER UNE CATEGORIE PAR ID
     // ==========================================
 
-    private function trouverCategorie(int $id): array
+    /**
+     * @return array<string, mixed>
+     */
+    private function trouverCategorie(int|string $id): array
     {
-        $categorie = $this->model->getById(
-            $id,
-            $this->utilisateurId
-        );
+        $categorie = $this->model->getById((int) $id);
 
         if ($categorie === null) {
 
-            http_response_code(404);
+            $this->app->notFound();
 
-            exit('Catégorie introuvable.');
+            exit;
         }
 
         return $categorie;
@@ -173,10 +173,7 @@ class CategorieController
             $recherche = '';
         }
 
-        $categories = $this->model->getAll(
-            $this->utilisateurId,
-            $recherche
-        );
+        $categories = $this->model->getAll($recherche);
 
         require __DIR__ . '/../views/categories/index.php';
     }
@@ -214,10 +211,7 @@ class CategorieController
 
             try {
 
-                $this->model->ajouter(
-                    $nom,
-                    $this->utilisateurId
-                );
+                $this->model->ajouter($nom);
 
                 $this->redirection('ajout');
 
@@ -241,7 +235,7 @@ class CategorieController
     // AFFICHER LE FORMULAIRE DE MODIFICATION
     // ==========================================
 
-    public function modifier($id): void
+    public function modifier(int|string $id): void
     {
         $categorie = $this->trouverCategorie(
             (int) $id
@@ -260,7 +254,7 @@ class CategorieController
     // ENREGISTRER LA MODIFICATION
     // ==========================================
 
-    public function mettreAJour($id): void
+    public function mettreAJour(int|string $id): void
     {
         $this->verifierCsrf();
 
@@ -280,8 +274,7 @@ class CategorieController
 
                 $resultat = $this->model->modifier(
                     (int) $id,
-                    $nom,
-                    $this->utilisateurId
+                    $nom
                 );
 
                 if ($resultat || $nom === $categorie['nom']) {
@@ -311,7 +304,7 @@ class CategorieController
     // AFFICHER LA CONFIRMATION DE SUPPRESSION
     // ==========================================
 
-    public function supprimer($id): void
+    public function supprimer(int|string $id): void
     {
         $categorie = $this->trouverCategorie(
             (int) $id
@@ -328,7 +321,7 @@ class CategorieController
     // CONFIRMER LA SUPPRESSION
     // ==========================================
 
-    public function confirmerSuppression($id): void
+    public function confirmerSuppression(int|string $id): void
     {
         $this->verifierCsrf();
 
@@ -343,8 +336,7 @@ class CategorieController
         try {
 
             $resultat = $this->model->supprimer(
-                (int) $id,
-                $this->utilisateurId
+                (int) $id
             );
 
             if ($resultat) {

@@ -15,66 +15,67 @@ class Categorie
         $this->db = $db;
     }
 
-    // Afficher et rechercher les catégories
-    public function getAll(
-        int $utilisateurId,
-        string $recherche = ''
-    ): array {
-
+    // Afficher et rechercher les catégories (catégories globales, uniques)
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getAll(string $recherche = ''): array
+    {
         $sql = "SELECT c.id, c.nom, c.date_creation,
                        COUNT(s.id) AS nombre_souvenirs
                 FROM categorie c
                 LEFT JOIN souvenir s
                     ON s.categorie_id = c.id
-                    AND s.utilisateur_id = c.utilisateur_id
                     AND s.deleted_at IS NULL
-                WHERE c.utilisateur_id = :utilisateur_id
-                AND c.nom LIKE :recherche
+                WHERE c.nom LIKE :recherche
                 GROUP BY c.id, c.nom, c.date_creation
                 ORDER BY c.nom ASC";
 
         $stmt = $this->db->prepare($sql);
 
         $stmt->execute([
-            'utilisateur_id' => $utilisateurId,
             'recherche' => '%' . $recherche . '%'
         ]);
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Ajouter une catégorie
-    public function ajouter(
-        string $nom,
-        int $utilisateurId
-    ): bool {
+    // Compter les catégories
+    public function compter(): int
+    {
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM categorie");
 
-        $sql = "INSERT INTO categorie (nom, utilisateur_id)
-                VALUES (:nom, :utilisateur_id)";
+        $stmt->execute();
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    // Ajouter une catégorie
+    public function ajouter(string $nom): bool
+    {
+        $sql = "INSERT INTO categorie (nom)
+                VALUES (:nom)";
 
         $stmt = $this->db->prepare($sql);
 
         return $stmt->execute([
-            'nom' => trim($nom),
-            'utilisateur_id' => $utilisateurId
+            'nom' => trim($nom)
         ]);
     }
 
     // Récupérer une catégorie par son ID
-    public function getById(
-        int $id,
-        int $utilisateurId
-    ): ?array {
-
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function getById(int $id): ?array
+    {
         $sql = "SELECT * FROM categorie
-                WHERE id = :id
-                AND utilisateur_id = :utilisateur_id";
+                WHERE id = :id";
 
         $stmt = $this->db->prepare($sql);
 
         $stmt->execute([
-            'id' => $id,
-            'utilisateur_id' => $utilisateurId
+            'id' => $id
         ]);
 
         $resultat = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -83,37 +84,27 @@ class Categorie
     }
 
     // Modifier une catégorie
-    public function modifier(
-        int $id,
-        string $nom,
-        int $utilisateurId
-    ): bool {
-
+    public function modifier(int $id, string $nom): bool
+    {
         $sql = "UPDATE categorie
                 SET nom = :nom
-                WHERE id = :id
-                AND utilisateur_id = :utilisateur_id";
+                WHERE id = :id";
 
         $stmt = $this->db->prepare($sql);
 
         $stmt->execute([
             'nom' => trim($nom),
-            'id' => $id,
-            'utilisateur_id' => $utilisateurId
+            'id' => $id
         ]);
 
         return $stmt->rowCount() > 0;
     }
 
     // Supprimer une catégorie
-    public function supprimer(
-        int $id,
-        int $utilisateurId
-    ): bool {
-
+    public function supprimer(int $id): bool
+    {
         $sql = "DELETE FROM categorie
                 WHERE id = :id
-                AND utilisateur_id = :utilisateur_id
                 AND NOT EXISTS (
                     SELECT 1 FROM souvenir
                     WHERE categorie_id = :categorie_id
@@ -123,7 +114,6 @@ class Categorie
 
         $stmt->execute([
             'id' => $id,
-            'utilisateur_id' => $utilisateurId,
             'categorie_id' => $id
         ]);
 

@@ -8,6 +8,9 @@ use PDO;
 
 class UtilisateurModel
 {
+    /** Statuts considérés comme « actif » (compatibilité données historiques). */
+    private const ACTIVE_STATUSES = "('actif', 'active')";
+
     private PDO $db;
 
     public function __construct(PDO $db)
@@ -35,7 +38,7 @@ class UtilisateurModel
             FROM utilisateur u
             LEFT JOIN role r ON r.id = u.role_id
             WHERE u.email = :email
-              AND u.status = 'actif'
+              AND u.status IN " . self::ACTIVE_STATUSES . "
             LIMIT 1
         ";
 
@@ -67,7 +70,7 @@ class UtilisateurModel
                 r.nom AS role
             FROM utilisateur u
             LEFT JOIN role r ON r.id = u.role_id
-            WHERE u.status = 'actif'
+            WHERE u.status IN " . self::ACTIVE_STATUSES . "
             ORDER BY u.id DESC
         ";
 
@@ -88,7 +91,7 @@ class UtilisateurModel
         $stmt = $this->db->prepare("
             UPDATE utilisateur
             SET status = 'inactif'
-            WHERE id = :id AND status = 'actif'
+            WHERE id = :id AND status IN " . self::ACTIVE_STATUSES . "
         ");
 
         $stmt->execute([':id' => $id]);

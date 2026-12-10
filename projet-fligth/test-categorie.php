@@ -4,7 +4,9 @@ require __DIR__ . '/vendor/autoload.php';
 
 use App\Model\Categorie;
 
-$db = new PDO('sqlite:/tmp/my_memories_test.sqlite');
+$chemin = sys_get_temp_dir() . '/my_memories_test_' . bin2hex(random_bytes(4)) . '.sqlite';
+
+$db = new PDO('sqlite:' . $chemin);
 
 $db->setAttribute(
     PDO::ATTR_ERRMODE,
@@ -13,9 +15,25 @@ $db->setAttribute(
 
 $db->exec('PRAGMA foreign_keys = ON');
 
-$model = new Categorie($db);
+$db->exec(
+    "CREATE TABLE categorie (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nom TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )"
+);
 
-$utilisateurId = 1;
+$db->exec(
+    "CREATE TABLE souvenir (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        categorie_id INTEGER NOT NULL,
+        utilisateur_id INTEGER NOT NULL,
+        deleted_at TEXT,
+        FOREIGN KEY (categorie_id) REFERENCES categorie(id)
+    )"
+);
+
+$model = new Categorie($db);
 
 $db->beginTransaction();
 
@@ -23,13 +41,13 @@ try {
 
     echo "\n=== TEST 1 : LISTE ===\n";
 
-    print_r($model->getAll($utilisateurId));
+    print_r($model->getAll());
 
     echo "\n=== TEST 2 : AJOUT ===\n";
 
     $nom = 'Musique ' . bin2hex(random_bytes(4));
 
-    $model->ajouter($nom, $utilisateurId);
+    $model->ajouter($nom);
 
     $id = (int) $db->lastInsertId();
 
@@ -37,33 +55,21 @@ try {
 
     echo "\n=== TEST 3 : MODIFICATION ===\n";
 
-    $model->modifier(
-        $id,
-        'Musique modifiée ' . $id,
-        $utilisateurId
-    );
+    $model->modifier($id, 'Musique modifiée ' . $id);
 
-    print_r($model->getById($id, $utilisateurId));
+    print_r($model->getById($id));
 
     echo "\n=== TEST 4 : RECHERCHE ===\n";
 
-    print_r($model->getAll($utilisateurId, 'Musique'));
+    print_r($model->getAll('Musique'));
 
-    echo "\n=== TEST 5 : AUTORISATION ===\n";
+    echo "\n=== TEST 5 : COMPTAGE ===\n";
 
-    if ($model->getById($id, 2) !== null) {
-        throw new RuntimeException('Accès interdit non bloqué');
-    }
-
-    if ($model->supprimer($id, 2)) {
-        throw new RuntimeException('Suppression non autorisée');
-    }
-
-    echo "Accès du deuxième utilisateur refusé.\n";
+    echo 'Total : ' . $model->compter() . "\n";
 
     echo "\n=== TEST 6 : SUPPRESSION ===\n";
 
-    if (!$model->supprimer($id, $utilisateurId)) {
+    if (!$model->supprimer($id)) {
         throw new RuntimeException('Suppression échouée');
     }
 
@@ -78,4 +84,6 @@ try {
 } finally {
 
     $db->rollBack();
+
+    @unlink($chemin);
 }

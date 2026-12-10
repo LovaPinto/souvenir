@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title|default('Page introuvable') }} — My Memories</title>
+    <style nonce="{{ csp_nonce }}">
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f1f5f9;
+            padding: 20px;
+        }
+
+        .error-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 520px;
+            padding: 45px 35px;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
+            text-align: center;
+        }
+
+        .error-code {
+            font-size: 88px;
+            font-weight: bold;
+            line-height: 1;
+            color: #2563eb;
+            letter-spacing: 2px;
+        }
+
+        .error-card h1 {
+            color: #1e293b;
+            font-size: 24px;
+            margin: 18px 0 10px;
+        }
+
+        .error-card p {
+            color: #64748b;
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 28px;
+        }
+
+        .error-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 22px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: none;
+            transition: background 0.15s ease;
+        }
+
+        .btn-primary {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="error-card">
+    <div class="error-code">404</div>
+    <h1>Page introuvable</h1>
+    <p>
+        La page que vous recherchez n'existe pas ou a été déplacée.
+    </p>
+
+    <div class="error-actions">
+        <a href="{{ base_url }}" class="btn btn-primary">Retour à l'accueil</a>
+        <a href="{{ base_url }}souvenirs" class="btn btn-secondary">Voir mes souvenirs</a>
+    </div>
+</div>
+
+</body>
+</html>

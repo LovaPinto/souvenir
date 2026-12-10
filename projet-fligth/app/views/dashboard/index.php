@@ -6,6 +6,19 @@ $nom = (string) ($utilisateur['nom'] ?? '');
 $role = strtoupper((string) ($utilisateur['role'] ?? 'USER'));
 $nomComplet = trim($prenom . ' ' . $nom);
 $titrePersonnel = $nomComplet !== '' ? $nomComplet : 'vous';
+
+$nombreSouvenirs = (int) ($nombreSouvenirs ?? 0);
+$nombreFavoris = (int) ($nombreFavoris ?? 0);
+$nombreCategories = (int) ($nombreCategories ?? 0);
+$souvenirsParCategorie = is_array($souvenirsParCategorie ?? null) ? $souvenirsParCategorie : [];
+$derniersSouvenirs = is_array($derniersSouvenirs ?? null) ? $derniersSouvenirs : [];
+
+$maxCategorie = 0;
+foreach ($souvenirsParCategorie as $ligne) {
+    $maxCategorie = max($maxCategorie, (int) ($ligne['nombre'] ?? 0));
+}
+
+$palette = ['#416b9b', '#69a68d', '#dba66c', '#b06a8f', '#8a7ac0', '#c0704f'];
 ?>
 
 <section class="page-heading">
@@ -29,7 +42,7 @@ $titrePersonnel = $nomComplet !== '' ? $nomComplet : 'vous';
     <article class="stat-card">
         <div class="stat-icon blue">▤</div>
         <div>
-            <h2>20</h2>
+            <h2><?= $nombreSouvenirs; ?></h2>
             <p>Souvenirs</p>
         </div>
     </article>
@@ -37,7 +50,7 @@ $titrePersonnel = $nomComplet !== '' ? $nomComplet : 'vous';
     <article class="stat-card">
         <div class="stat-icon pink">♥</div>
         <div>
-            <h2>8</h2>
+            <h2><?= $nombreFavoris; ?></h2>
             <p>Favoris</p>
         </div>
     </article>
@@ -45,7 +58,7 @@ $titrePersonnel = $nomComplet !== '' ? $nomComplet : 'vous';
     <article class="stat-card">
         <div class="stat-icon green">▣</div>
         <div>
-            <h2>5</h2>
+            <h2><?= $nombreCategories; ?></h2>
             <p>Catégories</p>
         </div>
     </article>
@@ -56,29 +69,24 @@ $titrePersonnel = $nomComplet !== '' ? $nomComplet : 'vous';
 
     <h2>Souvenirs par catégorie</h2>
 
-    <div class="chart-row">
-        <span>Famille</span>
-        <div class="progress-track">
-            <div class="progress-bar family"></div>
-        </div>
-        <strong>8</strong>
-    </div>
-
-    <div class="chart-row">
-        <span>Voyage</span>
-        <div class="progress-track">
-            <div class="progress-bar travel"></div>
-        </div>
-        <strong>5</strong>
-    </div>
-
-    <div class="chart-row">
-        <span>Amis</span>
-        <div class="progress-track">
-            <div class="progress-bar friends"></div>
-        </div>
-        <strong>4</strong>
-    </div>
+    <?php if ($souvenirsParCategorie === []): ?>
+        <p class="empty-state">Aucun souvenir enregistré pour le moment.</p>
+    <?php else: ?>
+        <?php foreach ($souvenirsParCategorie as $index => $ligne): ?>
+            <?php
+            $nombre = (int) ($ligne['nombre'] ?? 0);
+            $largeur = $maxCategorie > 0 ? (int) round($nombre / $maxCategorie * 100) : 0;
+            $couleur = $palette[$index % count($palette)];
+            ?>
+            <div class="chart-row">
+                <span><?= htmlspecialchars((string) ($ligne['categorie_nom'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></span>
+                <div class="progress-track">
+                    <div class="progress-bar" style="width: <?= $largeur; ?>%; background: <?= $couleur; ?>;"></div>
+                </div>
+                <strong><?= $nombre; ?></strong>
+            </div>
+        <?php endforeach; ?>
+    <?php endif; ?>
 
 </section>
 
@@ -86,21 +94,30 @@ $titrePersonnel = $nomComplet !== '' ? $nomComplet : 'vous';
 
     <h2>Derniers souvenirs</h2>
 
-    <div class="memory-row">
-        <div class="memory-icon">✦</div>
-        <div class="memory-info">
-            <h3>Voyage à Mahajanga</h3>
-            <p>Voyage · 15 août 2026</p>
-        </div>
-    </div>
-
-    <div class="memory-row">
-        <div class="memory-icon">✦</div>
-        <div class="memory-info">
-            <h3>Anniversaire de maman</h3>
-            <p>Famille · 20 septembre 2026</p>
-        </div>
-    </div>
+    <?php if ($derniersSouvenirs === []): ?>
+        <p class="empty-state">Aucun souvenir enregistré pour le moment.</p>
+    <?php else: ?>
+        <?php foreach ($derniersSouvenirs as $souvenir): ?>
+            <?php
+            $dateSouvenir = (string) ($souvenir['date_souvenir'] ?? '');
+            $dateAffichee = $dateSouvenir;
+            $dateObj = DateTimeImmutable::createFromFormat('!Y-m-d', $dateSouvenir);
+            if ($dateObj instanceof DateTimeImmutable) {
+                $dateAffichee = $dateObj->format('d/m/Y');
+            }
+            ?>
+            <div class="memory-row">
+                <div class="memory-icon">✦</div>
+                <div class="memory-info">
+                    <h3><?= htmlspecialchars((string) ($souvenir['titre'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h3>
+                    <p>
+                        <?= htmlspecialchars((string) ($souvenir['categorie_nom'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>
+                        · <?= htmlspecialchars($dateAffichee, ENT_QUOTES, 'UTF-8'); ?>
+                    </p>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    <?php endif; ?>
 
 </section>
 

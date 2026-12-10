@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Model\Souvenir;
 use App\Model\Categorie;
+use flight\Engine;
 use flight\Session;
 use PDO;
 use PDOException;
@@ -15,12 +16,14 @@ class SouvenirController
     private Souvenir $model;
     private Categorie $categorieModel;
     private Session $session;
+    private Engine $app;
 
     // Utilisateur fictif pour les tests locaux
     private int $utilisateurId = 1;
 
-    public function __construct(Session $session)
+    public function __construct(Engine $app, Session $session)
     {
+        $this->app = $app;
         $this->session = $session;
 
         // Autoriser uniquement les tests locaux
@@ -151,9 +154,7 @@ class SouvenirController
             $offset
         );
 
-        $categories = $this->categorieModel->getAll(
-            $this->utilisateurId
-        );
+        $categories = $this->categorieModel->getAll();
 
         require __DIR__ . '/../views/souvenirs/index.php';
     }
@@ -173,9 +174,7 @@ class SouvenirController
 
         $csrf = $this->csrfToken();
 
-        $categories = $this->categorieModel->getAll(
-            $this->utilisateurId
-        );
+        $categories = $this->categorieModel->getAll();
 
         require __DIR__ . '/../views/souvenirs/ajouter.php';
     }
@@ -215,9 +214,7 @@ class SouvenirController
             'categorie_id'
         );
 
-        $categories = $this->categorieModel->getAll(
-            $this->utilisateurId
-        );
+        $categories = $this->categorieModel->getAll();
 
         $erreur = '';
 
@@ -261,8 +258,7 @@ class SouvenirController
 
         } elseif (
             $this->categorieModel->getById(
-                $categorieId,
-                $this->utilisateurId
+                $categorieId
             ) === null
         ) {
 
@@ -307,11 +303,14 @@ class SouvenirController
         require __DIR__ . '/../views/souvenirs/ajouter.php';
     }
 
-private function trouverSouvenir($id): array
+/**
+ * @return array<string, mixed>
+ */
+private function trouverSouvenir(int|string $id): array
 {
     if (!ctype_digit((string) $id) || (int) $id <= 0) {
-        http_response_code(404);
-        exit('Identifiant invalide.');
+        $this->app->notFound();
+        exit;
     }
 
     $souvenir = $this->model->getById(
@@ -320,14 +319,14 @@ private function trouverSouvenir($id): array
     );
 
     if ($souvenir === null) {
-        http_response_code(404);
-        exit('Souvenir introuvable.');
+        $this->app->notFound();
+        exit;
     }
 
     return $souvenir;
 }
 
-public function mettreAJour($id): void
+public function mettreAJour(int|string $id): void
 {
     $this->verifierCsrf();
 
@@ -341,9 +340,7 @@ public function mettreAJour($id): void
 
     $csrf = $this->csrfToken();
 
-    $categories = $this->categorieModel->getAll(
-        $this->utilisateurId
-    );
+    $categories = $this->categorieModel->getAll();
 
     $erreur = '';
 
@@ -382,8 +379,7 @@ public function mettreAJour($id): void
     } elseif (
         $categorieId <= 0 ||
         $this->categorieModel->getById(
-            $categorieId,
-            $this->utilisateurId
+            $categorieId
         ) === null
     ) {
 

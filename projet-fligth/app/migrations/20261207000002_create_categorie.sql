@@ -5,7 +5,6 @@ CREATE TABLE IF NOT EXISTS categorie (
     date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (nom, utilisateur_id),
     UNIQUE (id, utilisateur_id),
-
     FOREIGN KEY (utilisateur_id)
         REFERENCES utilisateur(id)
         ON DELETE RESTRICT

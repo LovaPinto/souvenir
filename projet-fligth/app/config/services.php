@@ -93,6 +93,15 @@ $app->map('render', function (string $template, array $data = []) use ($app, $tw
     $app->response()->write($twig->render($template, $data));
 });
 
+// Custom 404 page (used for unmatched routes and controller-level 404s)
+$app->map('notFound', function () use ($app) {
+    $app->response()->clearBody()->status(404);
+    $app->render('errors/404', [
+        'title' => 'Page introuvable',
+    ]);
+    $app->response()->send();
+});
+
 // ---------------------------------------------------------------------------
 // Session (flightphp/session)
 // ---------------------------------------------------------------------------

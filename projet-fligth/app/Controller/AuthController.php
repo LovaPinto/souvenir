@@ -175,9 +175,12 @@ class AuthController
             'role' => $utilisateur['role'] ?? 'USER',
         ]);
 
-        // Le tableau de bord est l'espace personnel de chaque utilisateur
-        // (qu'il soit USER ou ADMIN).
-        $this->app->redirect($this->baseUrl() . 'dashboard');
+        // Redirection selon le rôle : les admins vont au tableau de bord,
+        // les utilisateurs standards vers les souvenirs.
+        $role = strtoupper((string) ($utilisateur['role'] ?? 'USER'));
+        $destination = $role === 'ADMIN' ? 'dashboard' : 'souvenirs';
+
+        $this->app->redirect($this->baseUrl() . $destination);
     }
 
     // =================================
