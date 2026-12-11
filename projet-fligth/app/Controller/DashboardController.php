@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Categorie;
+use App\Model\Souvenir;
+use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
 
@@ -15,10 +18,14 @@ class DashboardController
     /** @var Session */
     private $session;
 
-    public function __construct(Engine $app, Session $session)
+    /** @var SimplePdo */
+    private $db;
+
+    public function __construct(Engine $app, Session $session, SimplePdo $db)
     {
         $this->app = $app;
         $this->session = $session;
+        $this->db = $db;
     }
 
     public function index(): void
@@ -30,6 +37,17 @@ class DashboardController
             $this->app->redirect((string) $this->app->get('flight.base_url') . 'login');
             return;
         }
+
+        $utilisateurId = (int) $utilisateur['id'];
+
+        $souvenirModel = new Souvenir($this->db);
+        $categorieModel = new Categorie($this->db);
+
+        $nombreSouvenirs = $souvenirModel->compterTous($utilisateurId);
+        $nombreFavoris = $souvenirModel->compterFavoris($utilisateurId);
+        $nombreCategories = $categorieModel->compter();
+        $souvenirsParCategorie = $souvenirModel->compterParCategorie($utilisateurId);
+        $derniersSouvenirs = $souvenirModel->getDerniers($utilisateurId, 3);
 
         require __DIR__ . '/../views/dashboard/index.php';
     }

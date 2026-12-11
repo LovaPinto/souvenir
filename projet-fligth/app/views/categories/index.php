@@ -10,6 +10,12 @@ $messages = [
 
 $success = $_GET['success'] ?? '';
 
+$recherche = $recherche ?? '';
+$filtre = $filtre ?? 'tous';
+$page = $page ?? 1;
+$nombrePages = $nombrePages ?? 1;
+$total = $total ?? count($categories ?? []);
+
 ?>
 
 <!-- EN-TETE DE LA PAGE -->
@@ -62,6 +68,33 @@ $success = $_GET['success'] ?? '';
             ) ?>"
         >
 
+        <!-- FILTRE PAR NOMBRE DE SOUVENIRS -->
+
+        <select name="filtre">
+
+            <option
+                value="tous"
+                <?= $filtre === 'tous' ? 'selected' : '' ?>
+            >
+                Toutes les catégories
+            </option>
+
+            <option
+                value="avec"
+                <?= $filtre === 'avec' ? 'selected' : '' ?>
+            >
+                Avec souvenirs
+            </option>
+
+            <option
+                value="sans"
+                <?= $filtre === 'sans' ? 'selected' : '' ?>
+            >
+                Sans souvenir
+            </option>
+
+        </select>
+
         <button type="submit" class="btn-primary">
             Rechercher
         </button>
@@ -71,6 +104,12 @@ $success = $_GET['success'] ?? '';
         </a>
 
     </form>
+
+    <p class="result-count">
+
+        <?= (int) $total ?> catégorie(s) trouvée(s)
+
+    </p>
 
     <!-- TABLEAU DES CATEGORIES -->
 
@@ -182,6 +221,43 @@ $success = $_GET['success'] ?? '';
         </table>
 
     </div>
+
+    <!-- PAGINATION -->
+
+    <?php if ($nombrePages > 1): ?>
+
+        <div class="pagination">
+
+            <?php for ($i = 1; $i <= $nombrePages; $i++): ?>
+
+                <?php
+
+                $url = '/categories?' . http_build_query([
+                    'recherche' => $recherche,
+                    'filtre' => $filtre,
+                    'page' => $i
+                ]);
+
+                ?>
+
+                <a
+                    href="<?= htmlspecialchars(
+                        $url,
+                        ENT_QUOTES,
+                        'UTF-8'
+                    ) ?>"
+                    class="page-link <?= $page === $i ? 'active' : '' ?>"
+                >
+
+                    <?= $i ?>
+
+                </a>
+
+            <?php endfor; ?>
+
+        </div>
+
+    <?php endif; ?>
 
 </section>
 

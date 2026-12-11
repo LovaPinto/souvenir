@@ -5,6 +5,8 @@ $pageActuelle = parse_url(
     PHP_URL_PATH
 ) ?: '/';
 
+$estAdmin = \App\Utils\AuthContext::isAdmin();
+
 ?>
 
 <aside class="sidebar">
@@ -22,16 +24,18 @@ $pageActuelle = parse_url(
 
     <nav class="navigation">
 
-        <!-- TABLEAU DE BORD -->
+        <!-- TABLEAU DE BORD (ADMIN uniquement) -->
 
-        <a href="/dashboard"
-           class="nav-link <?= $pageActuelle === '/dashboard'
-               ? 'active' : '' ?>">
+        <?php if ($estAdmin): ?>
+            <a href="/dashboard"
+               class="nav-link <?= $pageActuelle === '/dashboard'
+                   ? 'active' : '' ?>">
 
-            <span class="nav-icon">⌂</span>
-            Tableau de bord
+                <span class="nav-icon">⌂</span>
+                Tableau de bord
 
-        </a>
+            </a>
+        <?php endif; ?>
 
         <!-- MES SOUVENIRS -->
 
@@ -56,16 +60,42 @@ $pageActuelle = parse_url(
 
         </a>
 
-        <!-- MES CATEGORIES -->
+        <!-- MES CATEGORIES (ADMIN uniquement) -->
 
-        <a href="/categories"
-           class="nav-link <?= strpos($pageActuelle, '/categories') === 0
-               ? 'active' : '' ?>">
+        <?php if ($estAdmin): ?>
+            <a href="/categories"
+               class="nav-link <?= strpos($pageActuelle, '/categories') === 0
+                   ? 'active' : '' ?>">
 
-            <span class="nav-icon">▣</span>
-            Mes catégories
+                <span class="nav-icon">▣</span>
+                Mes catégories
 
-        </a>
+            </a>
+        <?php endif; ?>
+
+        <!-- UTILISATEURS INSCRITS (ADMIN uniquement) -->
+
+        <?php if ($estAdmin): ?>
+            <a href="/utilisateurs"
+               class="nav-link <?= strpos($pageActuelle, '/utilisateurs') === 0
+                   ? 'active' : '' ?>">
+
+                <span class="nav-icon">&#128101;</span>
+                Utilisateurs inscrits
+
+            </a>
+        <?php endif; ?>
+
+        <?php if ($estAdmin): ?>
+            <a href="/admin/journal"
+               class="nav-link <?= $pageActuelle === '/admin/journal'
+                   ? 'active' : '' ?>">
+
+                <span class="nav-icon">▤</span>
+                Journal des actions
+
+            </a>
+        <?php endif; ?>
 
         <!-- MES FAVORIS -->
 
@@ -112,6 +142,21 @@ $pageActuelle = parse_url(
             Paramètres
 
         </a>
+
+        <div class="nav-separator"></div>
+
+        <!-- DECONNEXION -->
+
+        <form method="POST" action="/logout" class="logout-form">
+
+            <button type="submit" class="nav-link logout-btn">
+
+                <span class="nav-icon">⏻</span>
+                Déconnexion
+
+            </button>
+
+        </form>
 
     </nav>
 

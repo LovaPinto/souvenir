@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\DashboardController;
+use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
 use PHPUnit\Framework\TestCase;
@@ -30,7 +31,11 @@ class DashboardControllerTest extends TestCase
 
         $session->method('get')->willReturn(null);
 
-        $controller = new DashboardController($app, $session);
+        $db = $this->getMockBuilder(SimplePdo::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+
+        $controller = new DashboardController($app, $session, $db);
         $controller->index();
     }
 }

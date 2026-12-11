@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Model\Souvenir;
 use App\Model\Categorie;
+use flight\Engine;
 use flight\Session;
 use PDO;
 use PDOException;
@@ -15,16 +16,14 @@ class SouvenirController
     private Souvenir $model;
     private Categorie $categorieModel;
     private Session $session;
+    private Engine $app;
 
     // Utilisateur provisoire pour les tests locaux
     private int $utilisateurId = 1;
 
-    // ==========================================
-    // CONSTRUCTEUR ET CONNEXION SQLITE3
-    // ==========================================
-
-    public function __construct(Session $session)
+    public function __construct(Engine $app, Session $session)
     {
+        $this->app = $app;
         $this->session = $session;
 
         // Autoriser uniquement les tests locaux
@@ -262,10 +261,7 @@ class SouvenirController
             $offset
         );
 
-        // Recuperer les categories
-        $categories = $this->categorieModel->getAll(
-            $this->utilisateurId
-        );
+        $categories = $this->categorieModel->getAll();
 
         $csrf = $this->csrfToken();
 
@@ -360,9 +356,7 @@ class SouvenirController
 
         $csrf = $this->csrfToken();
 
-        $categories = $this->categorieModel->getAll(
-            $this->utilisateurId
-        );
+        $categories = $this->categorieModel->getAll();
 
         require __DIR__ . '/../views/souvenirs/ajouter.php';
     }
@@ -391,9 +385,7 @@ class SouvenirController
             'categorie_id'
         );
 
-        $categories = $this->categorieModel->getAll(
-            $this->utilisateurId
-        );
+        $categories = $this->categorieModel->getAll();
 
         $erreur = $this->validerSouvenir(
             $titre,
@@ -402,6 +394,49 @@ class SouvenirController
             $dateSouvenir,
             $categorieId
         );
+
+        if ($titre === '') {
+
+            $erreur = 'Veuillez saisir un titre.';
+
+        } elseif ($description === '') {
+
+            $erreur = 'Veuillez saisir une description.';
+
+        } elseif (mb_strlen($titre) > 150) {
+
+            $erreur = 'Le titre est trop long.';
+
+        } elseif (mb_strlen($description) > 5000) {
+
+            $erreur = 'La description est trop longue.';
+
+        } elseif (mb_strlen($lieu) > 150) {
+
+            $erreur = 'Le nom du lieu est trop long.';
+
+        } elseif (
+            !$dateValide ||
+            $dateValide->format('Y-m-d') !== $dateSouvenir
+        ) {
+
+            $erreur = 'Veuillez saisir une date valide.';
+
+        } elseif ($categorieId <= 0) {
+
+            $erreur = 'Veuillez sélectionner une catégorie.';
+
+        } elseif (
+            $this->categorieModel->getById(
+                $categorieId
+            ) === null
+        ) {
+
+            $erreur = 'Cette catégorie est invalide.';
+
+        }
+
+        // ENREGISTREMENT DANS SQLITE3
 
         if ($erreur === '') {
 
@@ -438,24 +473,32 @@ class SouvenirController
         require __DIR__ . '/../views/souvenirs/ajouter.php';
     }
 
-    // ==========================================
-    // VOIR LE DETAIL D'UN SOUVENIR
-    // ==========================================
+/**
+ * @return array<string, mixed>
+ */
+private function trouverSouvenir(int|string $id): array
+{
+    if (!ctype_digit((string) $id) || (int) $id <= 0) {
+        $this->app->notFound();
+        exit;
+    }
 
     public function detail($id): void
     {
         $souvenir = $this->trouverSouvenir($id);
 
-        require __DIR__ . '/../views/souvenirs/detail.php';
+    if ($souvenir === null) {
+        $this->app->notFound();
+        exit;
     }
 
     // ==========================================
     // FORMULAIRE DE MODIFICATION
     // ==========================================
 
-    public function modifier($id): void
-    {
-        $souvenir = $this->trouverSouvenir($id);
+public function mettreAJour(int|string $id): void
+{
+    $this->verifierCsrf();
 
         // Recuperer les anciennes informations
         $titre = $souvenir['titre'];
@@ -464,7 +507,7 @@ class SouvenirController
 
         $lieu = $souvenir['lieu'] ?? '';
 
-        $dateSouvenir = $souvenir['date_souvenir'];
+    $categories = $this->categorieModel->getAll();
 
         $categorieId = (int) $souvenir['categorie_id'];
 
@@ -505,42 +548,12 @@ class SouvenirController
 
         $csrf = $this->csrfToken();
 
-        $categories = $this->categorieModel->getAll(
-            $this->utilisateurId
-        );
-
-        $erreur = $this->validerSouvenir(
-            $titre,
-            $description,
-            $lieu,
-            $dateSouvenir,
+    } elseif (
+        $categorieId <= 0 ||
+        $this->categorieModel->getById(
             $categorieId
-        );
-
-        if ($erreur === '') {
-
-            try {
-
-                $resultat = $this->model->modifier(
-                    (int) $id,
-                    $titre,
-                    $description,
-                    $lieu,
-                    $dateSouvenir,
-                    $categorieId,
-                    $this->utilisateurId
-                );
-
-                if ($resultat) {
-
-                    header(
-                        'Location: /souvenirs?success=modification',
-                        true,
-                        303
-                    );
-
-                    exit;
-                }
+        ) === null
+    ) {
 
                 $erreur = 'Impossible de modifier le souvenir.';
 

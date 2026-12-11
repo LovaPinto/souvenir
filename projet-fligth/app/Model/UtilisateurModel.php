@@ -8,6 +8,9 @@ use PDO;
 
 class UtilisateurModel
 {
+    /** Statuts considérés comme « actif » (compatibilité données historiques). */
+    private const ACTIVE_STATUSES = "('actif', 'active')";
+
     private PDO $db;
 
     public function __construct(PDO $db)
@@ -16,7 +19,7 @@ class UtilisateurModel
     }
 
     /**
-     * Rechercher un utilisateur par email.
+     * Rechercher un utilisateur actif par email.
      *
      * @return array<string, mixed>|false
      */
@@ -30,10 +33,13 @@ class UtilisateurModel
                 u.email,
                 u.mot_de_passe,
                 u.role_id,
+                u.status,
+                u.email_verified_at,
                 r.nom AS role
             FROM utilisateur u
             LEFT JOIN role r ON r.id = u.role_id
             WHERE u.email = :email
+              AND u.status IN " . self::ACTIVE_STATUSES . "
             LIMIT 1
         ";
 
@@ -49,14 +55,304 @@ class UtilisateurModel
     }
 
     /**
+     * Lister les utilisateurs inscrits actifs.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getActifs(): array
+    {
+        $sql = "
+            SELECT
+                u.id,
+                u.nom,
+                u.prenom,
+                u.email,
+                u.status,
+                r.nom AS role
+            FROM utilisateur u
+            LEFT JOIN role r ON r.id = u.role_id
+            WHERE u.status IN " . self::ACTIVE_STATUSES . "
+            ORDER BY u.id DESC
+        ";
+
+        $stmt = $this->db->query($sql);
+
+        if ($stmt === false) {
+            return [];
+        }
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Lister les utilisateurs avec recherche, filtres et pagination.
+     *
+     * @param string $role   ''|'ADMIN'|'USER'
+     * @param string $statut 'tous'|'actif'|'inactif'
+     * @return array<int, array<string, mixed>>
+     */
+    public function rechercher(
+        string $recherche = '',
+        string $role = '',
+        string $statut = 'tous',
+        int $limite = 10,
+        int $offset = 0
+    ): array {
+        [$where, $params] = $this->construireFiltres($recherche, $role, $statut);
+
+        $sql = "
+            SELECT
+                u.id,
+                u.nom,
+                u.prenom,
+                u.email,
+                u.status,
+                r.nom AS role
+            FROM utilisateur u
+            LEFT JOIN role r ON r.id = u.role_id
+            WHERE " . $where . "
+            ORDER BY u.id DESC
+            LIMIT :limite OFFSET :offset
+        ";
+
+        $stmt = $this->db->prepare($sql);
+
+        foreach ($params as $cle => $valeur) {
+            $stmt->bindValue($cle, $valeur, PDO::PARAM_STR);
+        }
+
+        $stmt->bindValue(':limite', max(1, $limite), PDO::PARAM_INT);
+        $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
+
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Compter les utilisateurs correspondant à la recherche et aux filtres.
+     *
+     * @param string $role   ''|'ADMIN'|'USER'
+     * @param string $statut 'tous'|'actif'|'inactif'
+     */
+    public function compterRecherche(
+        string $recherche = '',
+        string $role = '',
+        string $statut = 'tous'
+    ): int {
+        [$where, $params] = $this->construireFiltres($recherche, $role, $statut);
+
+        $sql = "
+            SELECT COUNT(*)
+            FROM utilisateur u
+            LEFT JOIN role r ON r.id = u.role_id
+            WHERE " . $where . "
+        ";
+
+        $stmt = $this->db->prepare($sql);
+
+        foreach ($params as $cle => $valeur) {
+            $stmt->bindValue($cle, $valeur, PDO::PARAM_STR);
+        }
+
+        $stmt->execute();
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * Construire la clause WHERE et ses paramètres.
+     *
+     * @return array{0: string, 1: array<string, string>}
+     */
+    private function construireFiltres(
+        string $recherche,
+        string $role,
+        string $statut
+    ): array {
+        $conditions = ['1 = 1'];
+        $params = [];
+
+        $recherche = trim($recherche);
+
+        if ($recherche !== '') {
+            $conditions[] = '(u.nom LIKE :recherche OR u.prenom LIKE :recherche OR u.email LIKE :recherche)';
+            $params[':recherche'] = '%' . $recherche . '%';
+        }
+
+        $role = strtoupper($role);
+
+        if (in_array($role, ['ADMIN', 'USER'], true)) {
+            $conditions[] = 'r.nom = :role';
+            $params[':role'] = $role;
+        }
+
+        if ($statut === 'actif') {
+            $conditions[] = 'u.status IN ' . self::ACTIVE_STATUSES;
+        } elseif ($statut === 'inactif') {
+            $conditions[] = 'u.status NOT IN ' . self::ACTIVE_STATUSES;
+        }
+
+        return [implode(' AND ', $conditions), $params];
+    }
+
+    /**
+     * Trouver un utilisateur par son identifiant.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findById(int $id): ?array
+    {
+        $sql = "
+            SELECT
+                u.id,
+                u.nom,
+                u.prenom,
+                u.email,
+                u.role_id,
+                u.status,
+                u.email_verified_at,
+                change_request.pending_email,
+                r.nom AS role
+            FROM utilisateur u
+            LEFT JOIN email_change_requests change_request
+              ON change_request.user_id = u.id
+            LEFT JOIN role r ON r.id = u.role_id
+            WHERE u.id = :id
+            LIMIT 1
+        ";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':id' => $id]);
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($result) ? $result : null;
+    }
+
+    /**
+     * Vérifier si un email est déjà utilisé par un autre utilisateur.
+     */
+    public function emailExistePourAutre(string $email, int $id): bool
+    {
+        $stmt = $this->db->prepare("
+            SELECT COUNT(*)
+            FROM utilisateur u
+            WHERE (
+                u.email = :email
+                OR EXISTS (
+                    SELECT 1 FROM email_change_requests change_request
+                    WHERE change_request.user_id = u.id
+                      AND change_request.pending_email = :email
+                )
+            )
+              AND u.id <> :id
+        ");
+
+        $stmt->execute([
+            ':email' => $email,
+            ':id' => $id,
+        ]);
+
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    /**
+     * Mettre à jour un utilisateur.
+     */
+    public function mettreAJour(
+        int $id,
+        string $nom,
+        string $prenom,
+        string $role,
+        string $status,
+        ?string $motDePasseHash = null
+    ): bool {
+        $role = strtoupper($role);
+        if (!in_array($role, ['USER', 'ADMIN'], true)) {
+            throw new \InvalidArgumentException('Rôle invalide.');
+        }
+
+        $status = strtolower(trim($status));
+        if (!in_array($status, ['actif', 'inactif'], true)) {
+            throw new \InvalidArgumentException('Statut invalide.');
+        }
+
+        $sql = "
+            UPDATE utilisateur
+            SET
+                nom = :nom,
+                prenom = :prenom,
+                status = :status,
+                role_id = (SELECT id FROM role WHERE nom = :role LIMIT 1)
+        ";
+
+        $params = [
+            ':nom' => $nom,
+            ':prenom' => $prenom,
+            ':status' => $status,
+            ':role' => $role,
+            ':id' => $id,
+        ];
+
+        if ($motDePasseHash !== null && $motDePasseHash !== '') {
+            $sql .= ", mot_de_passe = :mot_de_passe";
+            $params[':mot_de_passe'] = $motDePasseHash;
+        }
+
+        $sql .= " WHERE id = :id";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function setPendingEmail(int $id, string $email): void
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO email_change_requests (user_id, pending_email, created_at)
+             VALUES (:user_id, :pending_email, :created_at)
+             ON CONFLICT(user_id) DO UPDATE SET
+                pending_email = excluded.pending_email,
+                created_at = excluded.created_at'
+        );
+        $stmt->execute([
+            ':user_id' => $id,
+            ':pending_email' => $email,
+            ':created_at' => gmdate('Y-m-d H:i:s'),
+        ]);
+    }
+
+    /**
+     * Désactiver un utilisateur (soft delete).
+     */
+    public function desactiver(int $id): bool
+    {
+        $stmt = $this->db->prepare("
+            UPDATE utilisateur
+            SET status = 'inactif'
+            WHERE id = :id AND status IN " . self::ACTIVE_STATUSES . "
+        ");
+
+        $stmt->execute([':id' => $id]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    /**
      * Vérifier si un email est déjà utilisé.
      */
     public function emailExiste(string $email): bool
     {
         $stmt = $this->db->prepare("
             SELECT COUNT(*)
-            FROM utilisateur
-            WHERE email = :email
+            FROM utilisateur u
+            WHERE u.email = :email
+               OR EXISTS (
+                    SELECT 1 FROM email_change_requests change_request
+                    WHERE change_request.user_id = u.id
+                      AND change_request.pending_email = :email
+               )
         ");
 
         $stmt->execute([
@@ -77,6 +373,27 @@ class UtilisateurModel
         string $email,
         string $motDePasseHash
     ): int {
+        return $this->creerAvecRole($nom, $prenom, $email, $motDePasseHash, 'USER');
+    }
+
+    /**
+     * Créer un utilisateur avec un rôle explicite (USER ou ADMIN).
+     *
+     * @return int Identifiant de l'utilisateur créé
+     */
+    public function creerAvecRole(
+        string $nom,
+        string $prenom,
+        string $email,
+        string $motDePasseHash,
+        string $role
+    ): int {
+        $role = strtoupper($role);
+
+        if (!in_array($role, ['USER', 'ADMIN'], true)) {
+            throw new \InvalidArgumentException('Rôle invalide.');
+        }
+
         $sql = "
             INSERT INTO utilisateur (nom, prenom, email, mot_de_passe, role_id)
             VALUES (
@@ -84,7 +401,7 @@ class UtilisateurModel
                 :prenom,
                 :email,
                 :mot_de_passe,
-                (SELECT id FROM role WHERE nom = 'USER' LIMIT 1)
+                (SELECT id FROM role WHERE nom = :role LIMIT 1)
             )
         ";
 
@@ -95,6 +412,7 @@ class UtilisateurModel
             ':prenom' => $prenom,
             ':email' => $email,
             ':mot_de_passe' => $motDePasseHash,
+            ':role' => $role,
         ]);
 
         return (int) $this->db->lastInsertId();

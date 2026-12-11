@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Categorie;
+use App\Model\AuditLogModel;
+use flight\Engine;
 use flight\Session;
 use PDO;
 use PDOException;
@@ -13,17 +15,18 @@ class CategorieController
 {
     private PDO $db;
     private Categorie $model;
+    private AuditLogModel $auditLog;
+    private PDO $db;
     private Session $session;
-
-    // Utilisateur provisoire pour les tests locaux
-    private int $utilisateurId = 1;
+    private Engine $app;
 
     // ==========================================
     // CONSTRUCTEUR
     // ==========================================
 
-    public function __construct(Session $session)
+    public function __construct(Engine $app, Session $session)
     {
+        $this->app = $app;
         $this->session = $session;
 
         // Autoriser uniquement les tests locaux
@@ -59,7 +62,9 @@ class CategorieController
 
         $this->db->exec('PRAGMA foreign_keys = ON');
 
-        $this->model = new Categorie($this->db);
+        $this->db = $db;
+        $this->model = new Categorie($db);
+        $this->auditLog = new AuditLogModel($db);
     }
 
     // ==========================================
@@ -123,16 +128,18 @@ class CategorieController
     // RECHERCHER UNE CATEGORIE PAR ID
     // ==========================================
 
-    private function trouverCategorie(int $id): array
+    /**
+     * @return array<string, mixed>
+     */
+    private function trouverCategorie(int|string $id): array
     {
-        $categorie = $this->model->getById(
-            $id,
-            $this->utilisateurId
-        );
+        $categorie = $this->model->getById((int) $id);
 
         if ($categorie === null) {
-            http_response_code(404);
-            exit('Catégorie introuvable.');
+
+            $this->app->notFound();
+
+            exit;
         }
 
         return $categorie;
@@ -294,20 +301,46 @@ class CategorieController
 
     public function index(): void
     {
-        // Lancer uniquement le diagnostic si debug=1
-        if (($_GET['debug'] ?? '') === '1') {
-            $this->diagnostic();
-        }
+        $request = $this->app->request();
 
-        $recherche = $_GET['recherche'] ?? '';
+        $recherche = $request->query['recherche'] ?? '';
 
         $recherche = is_string($recherche)
             ? trim($recherche)
             : '';
 
+        $filtre = $request->query['filtre'] ?? 'tous';
+
+        if (
+            !is_string($filtre) ||
+            !in_array($filtre, ['tous', 'avec', 'sans'], true)
+        ) {
+            $filtre = 'tous';
+        }
+
+        $page = max(
+            1,
+            (int) ($request->query['page'] ?? 1)
+        );
+
+        $limite = 10;
+
+        $total = $this->model->compter($recherche, $filtre);
+
+        $nombrePages = max(
+            1,
+            (int) ceil($total / $limite)
+        );
+
+        $page = min($page, $nombrePages);
+
+        $offset = ($page - 1) * $limite;
+
         $categories = $this->model->getAll(
-            $this->utilisateurId,
-            $recherche
+            $recherche,
+            $filtre,
+            $limite,
+            $offset
         );
 
         require __DIR__ . '/../views/categories/index.php';
@@ -346,10 +379,7 @@ class CategorieController
 
             try {
 
-                $resultat = $this->model->ajouter(
-                    $nom,
-                    $this->utilisateurId
-                );
+                $this->model->ajouter($nom);
 
                 if ($resultat) {
                     $this->redirection('ajout');
@@ -377,7 +407,7 @@ class CategorieController
     // FORMULAIRE DE MODIFICATION
     // ==========================================
 
-    public function modifier($id): void
+    public function modifier(int|string $id): void
     {
         $categorie = $this->trouverCategorie(
             (int) $id
@@ -396,7 +426,7 @@ class CategorieController
     // ENREGISTRER LA MODIFICATION
     // ==========================================
 
-    public function mettreAJour($id): void
+    public function mettreAJour(int|string $id): void
     {
         $this->verifierCsrf();
 
@@ -416,8 +446,7 @@ class CategorieController
 
                 $resultat = $this->model->modifier(
                     (int) $id,
-                    $nom,
-                    $this->utilisateurId
+                    $nom
                 );
 
                 if (
@@ -449,7 +478,7 @@ class CategorieController
     // CONFIRMATION DE SUPPRESSION
     // ==========================================
 
-    public function supprimer($id): void
+    public function supprimer(int|string $id): void
     {
         $categorie = $this->trouverCategorie(
             (int) $id
@@ -466,7 +495,7 @@ class CategorieController
     // CONFIRMER LA SUPPRESSION
     // ==========================================
 
-    public function confirmerSuppression($id): void
+    public function confirmerSuppression(int|string $id): void
     {
         $this->verifierCsrf();
 
@@ -479,20 +508,32 @@ class CategorieController
         $erreur = '';
 
         try {
-
+            $this->db->beginTransaction();
             $resultat = $this->model->supprimer(
-                (int) $id,
-                $this->utilisateurId
+                (int) $id
             );
 
             if ($resultat) {
+                $sessionUser = $this->session->get('utilisateur');
+                $actorUserId = is_array($sessionUser)
+                    ? (int) ($sessionUser['id'] ?? 0)
+                    : 0;
+                $this->auditLog->recordPermanentDeletion(
+                    $actorUserId > 0 ? $actorUserId : null,
+                    'category',
+                    (int) $id
+                );
+                $this->db->commit();
                 $this->redirection('suppression');
             }
 
+            $this->db->rollBack();
             $erreur = 'Cette catégorie contient encore des souvenirs ou ne peut plus être supprimée.';
 
         } catch (PDOException $e) {
-
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             $erreur = 'Impossible de supprimer cette catégorie.';
         }
 
