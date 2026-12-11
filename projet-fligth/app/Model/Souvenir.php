@@ -25,7 +25,8 @@ class Souvenir
     int $categorieId = 0,
     string $tri = 'recent',
     int $limite = 5,
-    int $offset = 0
+    int $offset = 0,
+    bool $favorisSeulement = false
 ): array {
 
     $sql = "SELECT s.*, c.nom AS categorie_nom
@@ -65,6 +66,10 @@ class Souvenir
         $params['categorie_id'] = $categorieId;
     }
 
+    if ($favorisSeulement) {
+        $sql .= " AND s.favori = 1";
+    }
+
     if ($tri === 'ancien') {
         $sql .= " ORDER BY s.date_souvenir ASC, s.id ASC";
     } elseif ($tri === 'titre') {
@@ -99,7 +104,8 @@ class Souvenir
 public function compter(
     int $utilisateurId,
     string $recherche = '',
-    int $categorieId = 0
+    int $categorieId = 0,
+    bool $favorisSeulement = false
 ): int {
 
     $sql = "SELECT COUNT(*)
@@ -137,6 +143,10 @@ public function compter(
     if ($categorieId > 0) {
         $sql .= " AND s.categorie_id = :categorie_id";
         $params['categorie_id'] = $categorieId;
+    }
+
+    if ($favorisSeulement) {
+        $sql .= " AND s.favori = 1";
     }
 
     $stmt = $this->db->prepare($sql);
@@ -326,14 +336,13 @@ public function compter(
         return $stmt->rowCount() > 0;
     }
 
-    // DEPLACER DANS LA CORBEILLE
+    // SUPPRIMER DEFINITIVEMENT
     public function supprimer(
         int $id,
         int $utilisateurId
     ): bool {
 
-        $sql = "UPDATE souvenir
-                SET deleted_at = CURRENT_TIMESTAMP
+        $sql = "DELETE FROM souvenir
                 WHERE id = :id
                 AND utilisateur_id = :utilisateur_id
                 AND deleted_at IS NULL";

@@ -578,6 +578,25 @@ button.btn-primary {
     font-size: 25px;
 }
 
+.favorite-form {
+    display: inline;
+    margin: 0;
+}
+
+.favorite-toggle {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.favorite-toggle:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+    border-radius: 3px;
+}
+
 .pagination {
     display: flex;
     justify-content: center;

@@ -84,7 +84,12 @@ class Categorie
 
         $sql .= ") AS filtrees";
 
-        $stmt = $this->db->prepare($sql);
+    $sql = "SELECT
+                c.id,
+                c.nom,
+                c.date_creation,
+                COUNT(s.id) AS nombre_souvenirs
+            FROM categorie c
 
         $stmt->execute([
             'recherche' => '%' . $recherche . '%'
@@ -92,6 +97,16 @@ class Categorie
 
         return (int) $stmt->fetchColumn();
     }
+
+    $sql .= " GROUP BY c.id, c.nom, c.date_creation
+              ORDER BY c.nom ASC";
+
+    $stmt = $this->db->prepare($sql);
+
+    $stmt->execute($params);
+
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
 
     // Ajouter une catégorie
     public function ajouter(string $nom): bool
