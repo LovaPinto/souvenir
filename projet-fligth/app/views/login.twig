@@ -127,6 +127,10 @@
             font-size: 13px;
         }
 
+        .verification-link {
+            overflow-wrap: anywhere;
+        }
+
         .verification-form {
             margin-top: 18px;
         }
@@ -154,7 +158,26 @@
         </div>
     {% endif %}
 
+    {% if verification_url and not verification_needed %}
+        <div class="success">
+            Lien de vérification (développement) :
+            <a class="verification-link" href="{{ verification_url }}">{{ verification_url }}</a>
+        </div>
+    {% endif %}
+
     {% if verification_needed %}
+        <section class="verification-required">
+            <h2>Vérifiez votre adresse e-mail</h2>
+            <p>Pour finaliser votre connexion, cliquez sur le lien de vérification :</p>
+
+            {% if verification_url %}
+                <p>
+                    <a class="verification-link" href="{{ verification_url }}">Vérifier mon adresse e-mail</a>
+                </p>
+                <p class="verification-url">{{ verification_url }}</p>
+            {% endif %}
+        </section>
+
         <form class="verification-form" action="{{ base_url }}email-verification/renvoyer" method="POST">
             <input type="hidden" name="csrf" value="{{ verification_csrf }}">
             <div class="form-group">
@@ -169,44 +192,44 @@
             </div>
             <button type="submit">Renvoyer le lien</button>
         </form>
+    {% else %}
+        <form action="{{ base_url }}login/traitement" method="POST">
+
+            <div class="form-group">
+                <label for="email">Adresse e-mail</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="exemple@gmail.com"
+                    autocomplete="email"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="mot_de_passe">Mot de passe</label>
+                <input
+                    type="password"
+                    id="mot_de_passe"
+                    name="mot_de_passe"
+                    placeholder="Votre mot de passe"
+                    autocomplete="current-password"
+                    required
+                >
+            </div>
+
+            <a href="{{ base_url }}mot-de-passe-oublie"
+               class="forgot-password">
+                Mot de passe oublié ?
+            </a>
+
+            <button type="submit">
+                Se connecter
+            </button>
+
+        </form>
     {% endif %}
-
-    <form action="{{ base_url }}login/traitement" method="POST">
-
-        <div class="form-group">
-            <label for="email">Adresse e-mail</label>
-            <input
-                type="email"
-                id="email"
-                name="email"
-                placeholder="exemple@gmail.com"
-                autocomplete="email"
-                required
-            >
-        </div>
-
-        <div class="form-group">
-            <label for="mot_de_passe">Mot de passe</label>
-            <input
-                type="password"
-                id="mot_de_passe"
-                name="mot_de_passe"
-                placeholder="Votre mot de passe"
-                autocomplete="current-password"
-                required
-            >
-        </div>
-
-        <a href="{{ base_url }}mot-de-passe-oublie"
-           class="forgot-password">
-            Mot de passe oublié ?
-        </a>
-
-        <button type="submit">
-            Se connecter
-        </button>
-
-    </form>
 
     <div class="register">
         Vous n'avez pas de compte ?

@@ -63,6 +63,7 @@ class AuthController
     public function showLogin(): void
     {
         $verificationMessage = $this->session->get('email_verification_message');
+        $verificationUrl = $this->session->get('email_verification_url');
         $success = $this->session->get('password_reset_success');
         if (is_string($verificationMessage) && $verificationMessage !== '') {
             $success = $verificationMessage;
@@ -74,12 +75,14 @@ class AuthController
             'success' => $success,
             'verification_needed' => $this->session->get('email_verification_needed') === true,
             'verification_csrf' => $this->emailVerificationCsrfToken(),
+            'verification_url' => is_string($verificationUrl) ? $verificationUrl : '',
         ]);
 
         $this->session->delete('login_error');
         $this->session->delete('password_reset_success');
         $this->session->delete('email_verification_message');
         $this->session->delete('email_verification_needed');
+        $this->session->delete('email_verification_url');
     }
 
     public function showPasswordResetRequest(): void
@@ -299,8 +302,9 @@ class AuthController
 
         // Création de l'utilisateur avec le rôle USER par défaut
         $userId = $this->utilisateurModel->creer($nom, $prenom, $email, $motDePasseHash);
-        $this->envoyerLienVerification($userId, $email);
+        $verificationUrl = $this->envoyerLienVerification($userId, $email);
 
+        $this->session->set('email_verification_url', $verificationUrl);
         $this->session->set(
             'email_verification_message',
             'Votre compte est créé. Vérifiez votre adresse e-mail avant de vous connecter.'
@@ -362,10 +366,21 @@ class AuthController
 
         if ($utilisateur['email_verified_at'] === null) {
             $this->auditLog->recordFailedLogin((int) $utilisateur['id']);
-            $this->session->set(
-                'login_error',
-                'Veuillez vérifier votre adresse e-mail avant de vous connecter.'
-            );
+            $this->session->delete('email_verification_url');
+
+            if ($this->emailVerificationModel->registerRequest($ip)) {
+                $verificationUrl = $this->envoyerLienVerification(
+                    (int) $utilisateur['id'],
+                    (string) $utilisateur['email']
+                );
+                $this->session->set('email_verification_url', $verificationUrl);
+            } else {
+                $this->session->set(
+                    'login_error',
+                    'Trop de demandes de vérification. Réessayez dans 15 minutes.'
+                );
+            }
+
             $this->session->set('email_verification_needed', true);
             $this->app->redirect($loginUrl);
             return;
@@ -553,7 +568,7 @@ class AuthController
         return true;
     }
 
-    private function envoyerLienVerification(int $userId, string $email): void
+    private function envoyerLienVerification(int $userId, string $email): string
     {
         $token = bin2hex(random_bytes(32));
         $expiresAt = gmdate('Y-m-d H:i:s', time() + 1800);
@@ -568,6 +583,8 @@ class AuthController
             . 'email-verifier?token='
             . rawurlencode($token);
         $this->emailOutbox->deliverEmailVerification($email, $verificationUrl, $expiresAt);
+
+        return $verificationUrl;
     }
 
     private function verifyCsrf(): bool
