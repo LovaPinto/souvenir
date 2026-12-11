@@ -16,6 +16,9 @@ class Souvenir
     }
 
     // LISTE, RECHERCHE, FILTRE ET TRI
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     public function getAll(
     int $utilisateurId,
     string $recherche = '',
@@ -155,6 +158,9 @@ public function compter(
     return (int) $stmt->fetchColumn();
 }
     // RECUPERER UN SOUVENIR
+    /**
+     * @return array<string, mixed>|null
+     */
     public function getById(
         int $id,
         int $utilisateurId

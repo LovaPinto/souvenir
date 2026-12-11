@@ -27,8 +27,9 @@ try {
         PDO::FETCH_ASSOC
     );
 
-    // Activer les clés étrangères
+    // Activer les clés étrangères et attendre brièvement en cas de verrouillage.
     $pdo->exec('PRAGMA foreign_keys = ON');
+    $pdo->exec('PRAGMA busy_timeout = 5000');
 
     echo "Connexion SQLite réussie.\n";
 
@@ -90,6 +91,8 @@ foreach ($files as $file) {
     ]);
 
     $alreadyExecuted = (int) $stmt->fetchColumn();
+    $stmt->closeCursor();
+    unset($stmt);
 
     if ($alreadyExecuted > 0) {
         echo "[IGNORE] $migrationName déjà exécutée.\n";
@@ -113,14 +116,16 @@ foreach ($files as $file) {
 
         $pdo->exec($sql);
 
-        $stmt = $pdo->prepare("
+        $insertStmt = $pdo->prepare("
             INSERT INTO migrations (migration)
             VALUES (:migration)
         ");
 
-        $stmt->execute([
+        $insertStmt->execute([
             ':migration' => $migrationName
         ]);
+        $insertStmt->closeCursor();
+        unset($insertStmt);
 
         $pdo->commit();
 

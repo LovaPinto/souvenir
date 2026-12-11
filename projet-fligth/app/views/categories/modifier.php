@@ -1,4 +1,10 @@
 <?php
+/**
+ * @var array<string, mixed> $categorie
+ * @var string $csrf
+ * @var string $erreur
+ * @var string $nom
+ */
 
 require __DIR__ . '/../layouts/header.php';
 

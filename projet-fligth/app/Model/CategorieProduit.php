@@ -92,6 +92,36 @@ class CategorieProduit extends ActiveRecord
     }
 
     /**
+     * Active categories for select inputs.
+     *
+     * @return array<int, array{id: int, nom: string}>
+     */
+    public function toutesActives(): array
+    {
+        $rows = $this->query(
+            'SELECT id, nom FROM categorie_produit
+             WHERE deleted_at IS NULL
+             ORDER BY nom COLLATE NOCASE ASC'
+        );
+        if ($rows instanceof ActiveRecord) {
+            return [];
+        }
+
+        $categories = [];
+        foreach ($rows as $row) {
+            if ($row instanceof self) {
+                $data = $row->getData();
+                $categories[] = [
+                    'id' => (int) $data['id'],
+                    'nom' => (string) $data['nom'],
+                ];
+            }
+        }
+
+        return $categories;
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public function getById(int $id): ?array

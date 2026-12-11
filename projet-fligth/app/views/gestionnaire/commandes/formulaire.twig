@@ -1,0 +1,89 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>Nouvelle commande</h1>
+            <p>Le prix unitaire de chaque produit est figé au moment de la création.</p>
+        </div>
+        <a class="btn-secondary" href="{{ base_url }}{{ base_path }}">Retour aux commandes</a>
+    </section>
+
+    {% if erreurs.general %}
+        <div class="alert-error" role="alert">{{ erreurs.general }}</div>
+    {% endif %}
+
+    {% if clients is empty %}
+        <div class="alert-error" role="alert">
+            Aucun client disponible. <a href="{{ base_url }}gestionnaire/clients/ajouter">Ajoutez un client</a> avant de créer une commande.
+        </div>
+    {% endif %}
+    {% if produits is empty %}
+        <div class="alert-error" role="alert">
+            Aucun produit commandable. <a href="{{ base_url }}gestionnaire/produits/ajouter">Ajoutez un produit</a> actif et disponible.
+        </div>
+    {% endif %}
+
+    <section class="form-panel">
+        <div class="form-heading">
+            <div class="form-icon" aria-hidden="true">▣</div>
+            <h2>Informations de la commande</h2>
+            <p>La commande est créée au statut brouillon ; le stock est réservé à la validation.</p>
+        </div>
+
+        <form method="post" action="{{ base_url }}{{ base_path }}/ajouter">
+            <input type="hidden" name="csrf" value="{{ csrf_token }}">
+            <input type="hidden" name="form_token" value="{{ form_token }}">
+
+            <div class="form-group">
+                <label for="client_id">Client <span aria-hidden="true">*</span></label>
+                <select id="client_id" name="client_id" required>
+                    <option value="">Sélectionner un client</option>
+                    {% for client in clients %}
+                        <option value="{{ client.id }}"{% if valeurs.client_id == client.id %} selected{% endif %}>
+                            {{ client.prenom }} {{ client.nom }}
+                        </option>
+                    {% endfor %}
+                </select>
+                {% if erreurs.client_id %}<small class="field-error">{{ erreurs.client_id }}</small>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="adresse_livraison">Adresse de livraison <span aria-hidden="true">*</span></label>
+                <textarea id="adresse_livraison" name="adresse_livraison" maxlength="255" rows="3" required>{{ valeurs.adresse_livraison }}</textarea>
+                {% if erreurs.adresse_livraison %}<small class="field-error">{{ erreurs.adresse_livraison }}</small>{% endif %}
+            </div>
+
+            <h2>Produits commandés</h2>
+            <p class="result-count">Renseignez au moins une ligne. Les lignes vides sont ignorées.</p>
+
+            {% for index in 0..(nombre_lignes - 1) %}
+                <div class="order-line">
+                    <div class="form-group">
+                        <label for="produit_{{ index }}">Produit {{ index + 1 }}</label>
+                        <select id="produit_{{ index }}" name="produit_id[]">
+                            <option value="0">— Aucun produit —</option>
+                            {% for produit in produits %}
+                                <option value="{{ produit.id }}"{% if lignes[index].produit_id == produit.id %} selected{% endif %}>
+                                    {{ produit.nom }} — {{ produit.prix_ariary }} Ar — stock {{ produit.stock }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group order-quantity">
+                        <label for="quantite_{{ index }}">Quantité {{ index + 1 }}</label>
+                        <input id="quantite_{{ index }}" name="quantite[]" type="number" min="0" max="1000000" value="{{ lignes[index].quantite }}">
+                    </div>
+                </div>
+                {% if erreurs['ligne_' ~ index] %}
+                    <p class="field-error">{{ erreurs['ligne_' ~ index] }}</p>
+                {% endif %}
+            {% endfor %}
+
+            <div class="form-actions">
+                <a class="btn-secondary" href="{{ base_url }}{{ base_path }}">Annuler</a>
+                <button class="btn-primary" type="submit">Créer la commande</button>
+            </div>
+        </form>
+    </section>
+{% endblock %}

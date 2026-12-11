@@ -1,4 +1,8 @@
 <?php
+/**
+ * @var array<int, array<string, mixed>> $categories
+ * @var string $recherche
+ */
 
 require __DIR__ . '/../layouts/header.php';
 

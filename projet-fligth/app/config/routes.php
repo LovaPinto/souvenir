@@ -13,7 +13,13 @@ use App\Controller\BoutiqueController;
 use App\Controller\CategorieController;
 use App\Controller\DashboardController;
 use App\Controller\GestionnaireCategorieProduitController;
+use App\Controller\GestionnaireClientController;
+use App\Controller\GestionnaireCommandeController;
 use App\Controller\GestionnaireController;
+use App\Controller\GestionnaireHistoriqueController;
+use App\Controller\GestionnairePrixController;
+use App\Controller\GestionnaireProduitController;
+use App\Controller\GestionnaireStockController;
 use App\Controller\PostController;
 use App\Controller\SouvenirController;
 use App\Controller\VisiteurController;
@@ -110,6 +116,126 @@ $router->group('', function (Router $router) use ($config): void {
             '/categories-produits/@id:[0-9]+/supprimer',
             [GestionnaireCategorieProduitController::class, 'supprimer']
         );
+
+        // Clients
+        $router->get('/clients', [GestionnaireClientController::class, 'index']);
+        $router->get('/clients/ajouter', [GestionnaireClientController::class, 'ajouter']);
+        $router->post('/clients/ajouter', [GestionnaireClientController::class, 'enregistrer']);
+        $router->get('/clients/@id:[0-9]+', [GestionnaireClientController::class, 'detail']);
+        $router->get(
+            '/clients/@id:[0-9]+/modifier',
+            [GestionnaireClientController::class, 'modifier']
+        );
+        $router->post(
+            '/clients/@id:[0-9]+/modifier',
+            [GestionnaireClientController::class, 'mettreAJour']
+        );
+        $router->get(
+            '/clients/@id:[0-9]+/supprimer',
+            [GestionnaireClientController::class, 'confirmerSuppression']
+        );
+        $router->post(
+            '/clients/@id:[0-9]+/supprimer',
+            [GestionnaireClientController::class, 'supprimer']
+        );
+
+        // Produits
+        $router->get('/produits', [GestionnaireProduitController::class, 'index']);
+        $router->get('/produits/ajouter', [GestionnaireProduitController::class, 'ajouter']);
+        $router->post('/produits/ajouter', [GestionnaireProduitController::class, 'enregistrer']);
+        $router->get('/produits/@id:[0-9]+', [GestionnaireProduitController::class, 'detail']);
+        $router->get(
+            '/produits/@id:[0-9]+/modifier',
+            [GestionnaireProduitController::class, 'modifier']
+        );
+        $router->post(
+            '/produits/@id:[0-9]+/modifier',
+            [GestionnaireProduitController::class, 'mettreAJour']
+        );
+        $router->get(
+            '/produits/@id:[0-9]+/supprimer',
+            [GestionnaireProduitController::class, 'confirmerSuppression']
+        );
+        $router->post(
+            '/produits/@id:[0-9]+/supprimer',
+            [GestionnaireProduitController::class, 'supprimer']
+        );
+        $router->post(
+            '/produits/@id:[0-9]+/activer',
+            [GestionnaireProduitController::class, 'activer']
+        );
+        $router->post(
+            '/produits/@id:[0-9]+/desactiver',
+            [GestionnaireProduitController::class, 'desactiver']
+        );
+        $router->post(
+            '/produits/@id:[0-9]+/disponible',
+            [GestionnaireProduitController::class, 'rendreDisponible']
+        );
+        $router->post(
+            '/produits/@id:[0-9]+/indisponible',
+            [GestionnaireProduitController::class, 'rendreIndisponible']
+        );
+
+        // Prix
+        $router->get('/prix', [GestionnairePrixController::class, 'index']);
+        $router->get('/prix/historique', [GestionnairePrixController::class, 'historique']);
+        $router->get(
+            '/prix/@id:[0-9]+/historique',
+            [GestionnairePrixController::class, 'historiqueProduit']
+        );
+        $router->get('/prix/@id:[0-9]+', [GestionnairePrixController::class, 'modifier']);
+        $router->post('/prix/@id:[0-9]+', [GestionnairePrixController::class, 'mettreAJour']);
+
+        // Stocks
+        $router->get('/stocks', [GestionnaireStockController::class, 'index']);
+        $router->get('/stocks/mouvements', [GestionnaireStockController::class, 'mouvements']);
+        $router->get(
+            '/stocks/@id:[0-9]+/historique',
+            [GestionnaireStockController::class, 'historique']
+        );
+        $router->get('/stocks/@id:[0-9]+/entree', [GestionnaireStockController::class, 'entree']);
+        $router->post(
+            '/stocks/@id:[0-9]+/entree',
+            [GestionnaireStockController::class, 'enregistrerEntree']
+        );
+        $router->get('/stocks/@id:[0-9]+/sortie', [GestionnaireStockController::class, 'sortie']);
+        $router->post(
+            '/stocks/@id:[0-9]+/sortie',
+            [GestionnaireStockController::class, 'enregistrerSortie']
+        );
+
+        // Commandes
+        $router->get('/commandes', [GestionnaireCommandeController::class, 'index']);
+        $router->get('/commandes/ajouter', [GestionnaireCommandeController::class, 'ajouter']);
+        $router->post(
+            '/commandes/ajouter',
+            [GestionnaireCommandeController::class, 'enregistrer']
+        );
+        $router->get(
+            '/commandes/@id:[0-9]+',
+            [GestionnaireCommandeController::class, 'detail']
+        );
+        $router->post(
+            '/commandes/@id:[0-9]+/valider',
+            [GestionnaireCommandeController::class, 'valider']
+        );
+        $router->post(
+            '/commandes/@id:[0-9]+/livrer',
+            [GestionnaireCommandeController::class, 'livrer']
+        );
+        $router->get(
+            '/commandes/@id:[0-9]+/annuler',
+            [GestionnaireCommandeController::class, 'confirmerAnnulation']
+        );
+        $router->post(
+            '/commandes/@id:[0-9]+/annuler',
+            [GestionnaireCommandeController::class, 'annuler']
+        );
+
+        // Historique global
+        $router->get('/historique', [GestionnaireHistoriqueController::class, 'index']);
+
         $router->get('/@section:[a-z-]+', [GestionnaireController::class, 'section']);
         $router->post('/deconnexion', [AuthController::class, 'logout']);
     }, [GestionnaireMiddleware::class]);

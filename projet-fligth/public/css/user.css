@@ -945,3 +945,79 @@ button.btn-primary {
         width: 100%;
     }
 }
+
+/* ==========================================
+   MODULES GESTIONNAIRE (clients, produits,
+   prix, stocks, commandes)
+========================================== */
+
+.field-error {
+    display: block;
+    margin-top: 7px;
+    color: #b83f3f;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 6px 11px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-draft {
+    background: #fdf1dc;
+    color: #9a6a17;
+}
+
+.status-validated {
+    background: #e1f2e8;
+    color: #34754e;
+}
+
+.status-delivered {
+    background: #e4edf9;
+    color: #315d89;
+}
+
+.status-cancelled {
+    background: #fce5e5;
+    color: #b83f3f;
+}
+
+.product-image {
+    max-width: 260px;
+    max-height: 260px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    object-fit: cover;
+}
+
+.order-line {
+    display: grid;
+    grid-template-columns: 3fr 1fr;
+    gap: 18px;
+    align-items: start;
+    padding: 18px;
+    margin-bottom: 12px;
+    background: #fafbfd;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.order-line .form-group {
+    margin-bottom: 0;
+}
+
+.order-quantity input {
+    max-width: 100%;
+}
+
+@media (max-width: 768px) {
+    .order-line {
+        grid-template-columns: 1fr;
+    }
+}

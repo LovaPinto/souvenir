@@ -103,6 +103,9 @@ class CategorieController
     // RECHERCHER UNE CATEGORIE PAR ID
     // ==========================================
 
+    /**
+     * @return array<string, mixed>
+     */
     private function trouverCategorie(int $id): array
     {
         $categorie = $this->model->getById(
@@ -232,6 +235,9 @@ class CategorieController
     // FORMULAIRE DE MODIFICATION
     // ==========================================
 
+    /**
+     * @param string|int $id
+     */
     public function modifier($id): void
     {
         $categorie = $this->trouverCategorie(
@@ -251,6 +257,9 @@ class CategorieController
     // ENREGISTRER LA MODIFICATION
     // ==========================================
 
+    /**
+     * @param string|int $id
+     */
     public function mettreAJour($id): void
     {
         $this->verifierCsrf();
@@ -304,6 +313,9 @@ class CategorieController
     // CONFIRMATION DE SUPPRESSION
     // ==========================================
 
+    /**
+     * @param string|int $id
+     */
     public function supprimer($id): void
     {
         $categorie = $this->trouverCategorie(
@@ -321,6 +333,9 @@ class CategorieController
     // CONFIRMER LA SUPPRESSION
     // ==========================================
 
+    /**
+     * @param string|int $id
+     */
     public function confirmerSuppression($id): void
     {
         $this->verifierCsrf();

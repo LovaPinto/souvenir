@@ -1,0 +1,104 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>Historique des commandes</h1>
+            <p>Tous les changements de statut, avec leur date et leur auteur.</p>
+        </div>
+    </section>
+
+    <form class="search-form" method="get" action="{{ base_url }}{{ base_path }}">
+        <label for="recherche-historique">Rechercher</label>
+        <input id="recherche-historique" type="search" name="recherche" value="{{ recherche }}" placeholder="Référence ou client">
+        <label for="statut-historique">Nouveau statut</label>
+        <select id="statut-historique" name="statut">
+            <option value=""{% if statut == '' %} selected{% endif %}>Tous</option>
+            {% for valeur, libelle in statuts %}
+                <option value="{{ valeur }}"{% if statut == valeur %} selected{% endif %}>{{ libelle }}</option>
+            {% endfor %}
+        </select>
+        <label for="client-historique">Client</label>
+        <select id="client-historique" name="client">
+            <option value="">Tous les clients</option>
+            {% for client in clients %}
+                <option value="{{ client.id }}"{% if client_id == client.id %} selected{% endif %}>{{ client.prenom }} {{ client.nom }}</option>
+            {% endfor %}
+        </select>
+        <label for="taille-page-historique">Par page</label>
+        <select id="taille-page-historique" name="par_page">
+            {% for taille in tailles_page %}
+                <option value="{{ taille }}"{% if par_page == taille %} selected{% endif %}>{{ taille }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn-primary" type="submit">Appliquer</button>
+    </form>
+
+    <section class="panel">
+        <p class="result-count">{{ total }} changement(s) de statut</p>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Commande</th>
+                    <th scope="col">Client</th>
+                    <th scope="col">Ancien statut</th>
+                    <th scope="col">Nouveau statut</th>
+                    <th scope="col">Auteur</th>
+                    <th scope="col">Commentaire</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for entree in historique %}
+                    <tr>
+                        <td>{{ entree.date_changement }}</td>
+                        <td>
+                            <a class="btn-view" href="{{ base_url }}gestionnaire/commandes/{{ entree.commande_id }}">
+                                {{ entree.commande_reference }}
+                            </a>
+                        </td>
+                        <td>{{ entree.client_prenom }} {{ entree.client_nom }}</td>
+                        <td>{{ entree.statut_precedent ? statuts[entree.statut_precedent]|default(entree.statut_precedent) : '—' }}</td>
+                        <td>
+                            <span class="status-badge status-{{ entree.statut_nouveau }}">
+                                {{ statuts[entree.statut_nouveau]|default(entree.statut_nouveau) }}
+                            </span>
+                        </td>
+                        <td>{{ entree.utilisateur_prenom ? entree.utilisateur_prenom ~ ' ' ~ entree.utilisateur_nom : 'Système' }}</td>
+                        <td>{{ entree.commentaire|default('—') }}</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td class="empty-state" colspan="7">
+                            {% if recherche or statut or client_id %}
+                                Aucun changement ne correspond à ces critères.
+                            {% else %}
+                                Aucun changement de statut enregistré.
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if nombre_pages > 1 %}
+            <nav class="pagination" aria-label="Pagination de l’historique">
+                {% if lien_precedent %}
+                    <a class="page-link" href="{{ base_url }}{{ base_path }}?{{ lien_precedent }}" aria-label="Page précédente">‹</a>
+                {% endif %}
+                {% for lien in liens_pages %}
+                    <a
+                        class="page-link{% if page == lien.number %} active{% endif %}"
+                        href="{{ base_url }}{{ base_path }}?{{ lien.query }}"
+                        {% if page == lien.number %}aria-current="page"{% endif %}
+                    >{{ lien.number }}</a>
+                {% endfor %}
+                {% if lien_suivant %}
+                    <a class="page-link" href="{{ base_url }}{{ base_path }}?{{ lien_suivant }}" aria-label="Page suivante">›</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

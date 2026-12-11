@@ -1,0 +1,109 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>{{ heading }}</h1>
+            <p>Le stock se gère depuis le module Stocks après la création.</p>
+        </div>
+        <a class="btn-secondary" href="{{ base_url }}{{ base_path }}">Retour à la liste</a>
+    </section>
+
+    {% if erreurs.general %}
+        <div class="alert-error" role="alert">{{ erreurs.general }}</div>
+    {% endif %}
+
+    <section class="form-panel">
+        <div class="form-heading">
+            <div class="form-icon" aria-hidden="true">◈</div>
+            <h2>{{ heading }}</h2>
+            <p>Une modification de prix est automatiquement historisée.</p>
+        </div>
+
+        <form
+            method="post"
+            enctype="multipart/form-data"
+            action="{{ base_url }}{{ base_path }}{% if est_modification %}/{{ produit.id }}/modifier{% else %}/ajouter{% endif %}"
+        >
+            <input type="hidden" name="csrf" value="{{ csrf_token }}">
+            <input type="hidden" name="form_token" value="{{ form_token }}">
+
+            <div class="form-group">
+                <label for="nom">Nom du produit <span aria-hidden="true">*</span></label>
+                <input id="nom" name="nom" type="text" maxlength="150" value="{{ valeurs.nom }}" required>
+                {% if erreurs.nom %}<small class="field-error">{{ erreurs.nom }}</small>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description <span aria-hidden="true">*</span></label>
+                <textarea id="description" name="description" maxlength="5000" rows="5" required>{{ valeurs.description }}</textarea>
+                {% if erreurs.description %}<small class="field-error">{{ erreurs.description }}</small>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="categorie_produit_id">Catégorie <span aria-hidden="true">*</span></label>
+                <select id="categorie_produit_id" name="categorie_produit_id" required>
+                    <option value="">Sélectionner une catégorie</option>
+                    {% for categorie in categories %}
+                        <option value="{{ categorie.id }}"{% if valeurs.categorie_produit_id == categorie.id %} selected{% endif %}>
+                            {{ categorie.nom }}
+                        </option>
+                    {% endfor %}
+                </select>
+                {% if erreurs.categorie_produit_id %}<small class="field-error">{{ erreurs.categorie_produit_id }}</small>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="prix_ariary">Prix unitaire (Ariary) <span aria-hidden="true">*</span></label>
+                <input id="prix_ariary" name="prix_ariary" type="number" min="1" max="1000000000" value="{{ valeurs.prix_ariary }}" required>
+                {% if erreurs.prix_ariary %}<small class="field-error">{{ erreurs.prix_ariary }}</small>{% endif %}
+            </div>
+
+            {% if est_modification %}
+                <div class="form-group">
+                    <label>Stock actuel</label>
+                    <input type="text" value="{{ produit.stock }} unité(s)" disabled>
+                    <small>Utilisez le module Stocks pour une entrée ou une sortie.</small>
+                </div>
+            {% else %}
+                <div class="form-group">
+                    <label for="stock_initial">Stock initial</label>
+                    <input id="stock_initial" name="stock_initial" type="number" min="0" max="1000000" value="{{ valeurs.stock_initial }}">
+                    {% if erreurs.stock_initial %}<small class="field-error">{{ erreurs.stock_initial }}</small>{% endif %}
+                </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="image">Image (JPG, PNG, WEBP ou GIF, 2 Mo maximum)</label>
+                {% if est_modification and produit.image %}
+                    <small>Image actuelle : {{ produit.image }}</small>
+                {% endif %}
+                <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+                {% if erreurs.image %}<small class="field-error">{{ erreurs.image }}</small>{% endif %}
+            </div>
+
+            {% if est_modification and produit.image %}
+                <div class="form-group">
+                    <label for="supprimer_image">
+                        <input id="supprimer_image" name="supprimer_image" type="checkbox" value="1"{% if valeurs.supprimer_image == '1' %} checked{% endif %}>
+                        Supprimer l’image actuelle
+                    </label>
+                </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="disponible">
+                    <input id="disponible" name="disponible" type="checkbox" value="1"{% if valeurs.disponible == '1' %} checked{% endif %}>
+                    Produit disponible à la commande
+                </label>
+            </div>
+
+            <div class="form-actions">
+                <a class="btn-secondary" href="{{ base_url }}{{ base_path }}">Annuler</a>
+                <button class="btn-primary" type="submit">
+                    {{ est_modification ? 'Enregistrer les modifications' : 'Ajouter le produit' }}
+                </button>
+            </div>
+        </form>
+    </section>
+{% endblock %}

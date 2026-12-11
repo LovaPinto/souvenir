@@ -102,6 +102,10 @@ class SouvenirController
     // RECUPERER UN SOUVENIR
     // ==========================================
 
+    /**
+     * @param string|int $id
+     * @return array<string, mixed>
+     */
     private function trouverSouvenir($id): array
     {
         if (
@@ -572,6 +576,9 @@ class SouvenirController
     // VOIR LE DETAIL D'UN SOUVENIR
     // ==========================================
 
+    /**
+     * @param string|int $id
+     */
     public function detail($id): void
     {
         $souvenir = $this->trouverSouvenir($id);
@@ -583,6 +590,9 @@ class SouvenirController
     // FORMULAIRE DE MODIFICATION
     // ==========================================
 
+    /**
+     * @param string|int $id
+     */
     public function modifier($id): void
     {
         $souvenir = $this->trouverSouvenir($id);
@@ -613,6 +623,9 @@ class SouvenirController
     // ENREGISTRER LES MODIFICATIONS
     // ==========================================
 
+    /**
+     * @param string|int $id
+     */
     public function mettreAJour($id): void
     {
         $this->verifierCsrf();
@@ -687,6 +700,9 @@ class SouvenirController
     // FORMULAIRE DE CONFIRMATION DE SUPPRESSION
     // ==========================================
 
+    /**
+     * @param string|int $id
+     */
     public function supprimer($id): void
     {
         $souvenir = $this->trouverSouvenir($id);
@@ -702,6 +718,9 @@ class SouvenirController
     // DEPLACER UN SOUVENIR DANS LA CORBEILLE
     // ==========================================
 
+    /**
+     * @param string|int $id
+     */
     public function confirmerSuppression($id): void
     {
         $this->verifierCsrf();

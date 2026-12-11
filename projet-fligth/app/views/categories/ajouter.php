@@ -1,6 +1,11 @@
-<?php require __DIR__ . '/../layouts/header.php'; ?>
-
-<!-- EN-TETE DE LA PAGE -->
+<?php
+/**
+ * @var string $csrf
+ * @var string $erreur
+ * @var string $nom
+ */
+require __DIR__ . '/../layouts/header.php';
+?>
 
 <section class="page-heading">
 

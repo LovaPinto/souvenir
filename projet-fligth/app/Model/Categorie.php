@@ -16,6 +16,9 @@ class Categorie
     }
 
     // Afficher et rechercher les catégories
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     public function getAll(
     int $utilisateurId,
     string $recherche = ''
@@ -76,6 +79,9 @@ class Categorie
     }
 
     // Récupérer une catégorie par son ID
+    /**
+     * @return array<string, mixed>|null
+     */
     public function getById(
         int $id,
         int $utilisateurId

@@ -1,5 +1,14 @@
 <?php
-/** @var string $csrf */
+/**
+ * @var string $csrf
+ * @var array<int, array<string, mixed>> $categories
+ * @var int $categorieId
+ * @var int $nombrePages
+ * @var int $page
+ * @var string $recherche
+ * @var int $total
+ * @var string $tri
+ */
 ?>
 <?php require __DIR__ . '/../layouts/header.php'; ?>
 
