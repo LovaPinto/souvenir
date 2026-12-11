@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Categorie;
+use flight\database\SimplePdo;
 use flight\Session;
 use PDO;
 use PDOException;
+use RuntimeException;
 
 class CategorieController
 {
@@ -15,49 +17,27 @@ class CategorieController
     private Categorie $model;
     private Session $session;
 
-    // Utilisateur provisoire pour les tests locaux
-    private int $utilisateurId = 1;
+    private int $utilisateurId;
 
     // ==========================================
     // CONSTRUCTEUR
     // ==========================================
 
-    public function __construct(Session $session)
+    public function __construct(Session $session, SimplePdo $db)
     {
         $this->session = $session;
 
-        // Autoriser uniquement les tests locaux
-        if (
-            PHP_SAPI !== 'cli-server' ||
-            !in_array(
-                $_SERVER['REMOTE_ADDR'] ?? '',
-                ['127.0.0.1', '::1'],
-                true
-            )
-        ) {
-            http_response_code(403);
-            exit('Accès interdit.');
+        $utilisateur = $session->get('utilisateur');
+        $identifiant = is_array($utilisateur)
+            ? filter_var($utilisateur['id'] ?? null, FILTER_VALIDATE_INT)
+            : false;
+
+        if (!is_int($identifiant) || $identifiant < 1) {
+            throw new RuntimeException('Authentification requise.');
         }
 
-        // Recuperer le chemin reel de la base
-        $chemin = realpath(
-            __DIR__ . '/../database/database.sqlite'
-        );
-
-        if ($chemin === false) {
-            http_response_code(500);
-            exit('Base de données introuvable.');
-        }
-
-        // Connexion SQLite3
-        $this->db = new PDO('sqlite:' . $chemin);
-
-        $this->db->setAttribute(
-            PDO::ATTR_ERRMODE,
-            PDO::ERRMODE_EXCEPTION
-        );
-
-        $this->db->exec('PRAGMA foreign_keys = ON');
+        $this->utilisateurId = $identifiant;
+        $this->db = $db;
 
         $this->model = new Categorie($this->db);
     }
@@ -169,136 +149,11 @@ class CategorieController
     }
 
     // ==========================================
-    // DIAGNOSTIC TEMPORAIRE SQLITE3
-    // ==========================================
-
-    private function diagnostic(): void
-    {
-        header('Content-Type: text/plain; charset=UTF-8');
-
-        echo "====================================\n";
-        echo "DIAGNOSTIC MY MEMORIES\n";
-        echo "====================================\n\n";
-
-        echo "1. CONTROLEUR UTILISE\n";
-
-        echo __FILE__ . "\n\n";
-
-
-        echo "2. MODELE UTILISE\n";
-
-        echo (new \ReflectionClass($this->model))
-            ->getFileName() . "\n\n";
-
-
-        echo "3. FICHIER SQLITE UTILISE\n";
-
-        print_r(
-            $this->db->query('PRAGMA database_list')
-                ->fetchAll(PDO::FETCH_ASSOC)
-        );
-
-
-        echo "\n4. UTILISATEUR ACTUEL\n";
-
-        echo $this->utilisateurId . "\n";
-
-
-        echo "\n5. UTILISATEURS DANS LA BASE\n";
-
-        print_r(
-            $this->db->query(
-                'SELECT id, nom FROM utilisateur'
-            )->fetchAll(PDO::FETCH_ASSOC)
-        );
-
-
-        echo "\n6. TOUTES LES CATEGORIES DANS LA BASE\n";
-
-        $categoriesBase = $this->db->query(
-            'SELECT * FROM categorie'
-        )->fetchAll(PDO::FETCH_ASSOC);
-
-        print_r($categoriesBase);
-
-        echo "Nombre total de catégories : ";
-        echo count($categoriesBase) . "\n";
-
-
-        echo "\n7. CATEGORIES DE L'UTILISATEUR 1\n";
-
-        $stmt = $this->db->prepare(
-            'SELECT * FROM categorie
-             WHERE utilisateur_id = :id'
-        );
-
-        $stmt->bindValue(
-            ':id',
-            $this->utilisateurId,
-            PDO::PARAM_INT
-        );
-
-        $stmt->execute();
-
-        $categoriesUtilisateur = $stmt->fetchAll(
-            PDO::FETCH_ASSOC
-        );
-
-        print_r($categoriesUtilisateur);
-
-        echo "Nombre de catégories utilisateur : ";
-        echo count($categoriesUtilisateur) . "\n";
-
-
-        echo "\n8. SOUVENIRS DANS LA BASE\n";
-
-        print_r(
-            $this->db->query(
-                'SELECT id, titre, categorie_id, utilisateur_id
-                 FROM souvenir'
-            )->fetchAll(PDO::FETCH_ASSOC)
-        );
-
-
-        echo "\n9. RESULTAT DE LA METHODE getAll()\n";
-
-        $categoriesModele = $this->model->getAll(
-            $this->utilisateurId,
-            ''
-        );
-
-        print_r($categoriesModele);
-
-        echo "Nombre de catégories retournées par le modèle : ";
-
-        echo count($categoriesModele) . "\n";
-
-
-        echo "\n10. VERIFICATION DES CLES ETRANGERES\n";
-
-        print_r(
-            $this->db->query('PRAGMA foreign_key_check')
-                ->fetchAll(PDO::FETCH_ASSOC)
-        );
-
-        echo "\n====================================\n";
-        echo "FIN DU DIAGNOSTIC\n";
-        echo "====================================\n";
-
-        exit;
-    }
-
-    // ==========================================
     // AFFICHER ET RECHERCHER LES CATEGORIES
     // ==========================================
 
     public function index(): void
     {
-        // Lancer uniquement le diagnostic si debug=1
-        if (($_GET['debug'] ?? '') === '1') {
-            $this->diagnostic();
-        }
-
         $recherche = $_GET['recherche'] ?? '';
 
         $recherche = is_string($recherche)

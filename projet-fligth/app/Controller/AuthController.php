@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Model\LoginTentativeModel;
 use App\Model\UtilisateurModel;
+use App\Utils\CsrfToken;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -24,12 +25,16 @@ class AuthController
     /** @var LoginTentativeModel */
     private $tentativeModel;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    /** @var CsrfToken */
+    private $csrfToken;
+
+    public function __construct(Engine $app, SimplePdo $db, Session $session, CsrfToken $csrfToken)
     {
         $this->app = $app;
         $this->session = $session;
         $this->utilisateurModel = new UtilisateurModel($db);
         $this->tentativeModel = new LoginTentativeModel($db);
+        $this->csrfToken = $csrfToken;
     }
 
     // =================================
@@ -41,9 +46,12 @@ class AuthController
         $this->app->render('login', [
             'title' => 'Connexion',
             'error' => $this->session->get('login_error'),
+            'success' => $this->session->get('login_success'),
+            'csrf_token' => $this->csrfToken->generate(),
         ]);
 
         $this->session->delete('login_error');
+        $this->session->delete('login_success');
     }
 
     // =================================
@@ -55,6 +63,7 @@ class AuthController
         $this->app->render('register', [
             'title' => 'Inscription',
             'error' => $this->session->get('register_error'),
+            'csrf_token' => $this->csrfToken->generate(),
         ]);
 
         $this->session->delete('register_error');
@@ -68,13 +77,19 @@ class AuthController
     {
         $request = $this->app->request();
 
+        if (!$this->csrfToken->isValid($request->data['csrf'] ?? null)) {
+            $this->session->set('register_error', 'Formulaire invalide. Rechargez la page et réessayez.');
+            $this->app->redirect('/inscription');
+            return;
+        }
+
         $nom = trim((string) ($request->data['nom'] ?? ''));
         $prenom = trim((string) ($request->data['prenom'] ?? ''));
         $email = strtolower(trim((string) ($request->data['email'] ?? '')));
         $password = (string) ($request->data['mot_de_passe'] ?? '');
         $confirmation = (string) ($request->data['confirmation'] ?? '');
 
-        $registerUrl = $this->baseUrl() . 'inscription';
+        $registerUrl = '/inscription';
 
         // Validation des données
         if ($nom === '' || $prenom === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -108,7 +123,8 @@ class AuthController
         // Création de l'utilisateur avec le rôle USER par défaut
         $this->utilisateurModel->creer($nom, $prenom, $email, $motDePasseHash);
 
-        $this->app->redirect($this->baseUrl() . 'login');
+        $this->session->set('login_success', 'Votre compte a été créé. Vous pouvez vous connecter.');
+        $this->app->redirect('/login');
     }
 
     // =================================
@@ -119,10 +135,16 @@ class AuthController
     {
         $request = $this->app->request();
 
+        if (!$this->csrfToken->isValid($request->data['csrf'] ?? null)) {
+            $this->session->set('login_error', 'Formulaire invalide. Rechargez la page et réessayez.');
+            $this->app->redirect('/login');
+            return;
+        }
+
         $email = strtolower(trim((string) ($request->data['email'] ?? '')));
         $password = (string) ($request->data['mot_de_passe'] ?? '');
 
-        $loginUrl = $this->baseUrl() . 'login';
+        $loginUrl = '/login';
 
         // Validation des données
         if (
@@ -171,9 +193,13 @@ class AuthController
             'nom' => $utilisateur['nom'],
             'prenom' => $utilisateur['prenom'],
             'email' => $utilisateur['email'],
+            'role' => $utilisateur['role'],
         ]);
 
-        $this->app->redirect($this->baseUrl());
+        $destination = $utilisateur['role'] === UtilisateurModel::ROLE_GESTIONNAIRE
+            ? '/gestionnaire'
+            : '/dashboard';
+        $this->app->redirect($destination);
     }
 
     // =================================
@@ -182,10 +208,17 @@ class AuthController
 
     public function logout(): void
     {
+        $request = $this->app->request();
+
+        if (!$this->csrfToken->isValid($request->data['csrf'] ?? null)) {
+            $this->app->halt(403, 'Formulaire invalide.');
+            return;
+        }
+
         $this->session->clear();
         $this->session->regenerate(true);
 
-        $this->app->redirect($this->baseUrl() . 'login');
+        $this->app->redirect('/');
     }
 
     // =================================
@@ -209,10 +242,5 @@ class AuthController
             'success' => true,
             'utilisateur' => $utilisateur,
         ]);
-    }
-
-    private function baseUrl(): string
-    {
-        return (string) $this->app->get('flight.base_url');
     }
 }

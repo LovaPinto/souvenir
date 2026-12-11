@@ -6,9 +6,10 @@ namespace App\Controller;
 
 use App\Model\Souvenir;
 use App\Model\Categorie;
+use flight\database\SimplePdo;
 use flight\Session;
-use PDO;
 use PDOException;
+use RuntimeException;
 
 class SouvenirController
 {
@@ -16,40 +17,26 @@ class SouvenirController
     private Categorie $categorieModel;
     private Session $session;
 
-    // Utilisateur provisoire pour les tests locaux
-    private int $utilisateurId = 1;
+    private int $utilisateurId;
 
     // ==========================================
     // CONSTRUCTEUR ET CONNEXION SQLITE3
     // ==========================================
 
-    public function __construct(Session $session)
+    public function __construct(Session $session, SimplePdo $db)
     {
         $this->session = $session;
 
-        // Autoriser uniquement les tests locaux
-        if (
-            PHP_SAPI !== 'cli-server' ||
-            !in_array(
-                $_SERVER['REMOTE_ADDR'] ?? '',
-                ['127.0.0.1', '::1'],
-                true
-            )
-        ) {
-            http_response_code(403);
-            exit('Accès interdit.');
+        $utilisateur = $session->get('utilisateur');
+        $identifiant = is_array($utilisateur)
+            ? filter_var($utilisateur['id'] ?? null, FILTER_VALIDATE_INT)
+            : false;
+
+        if (!is_int($identifiant) || $identifiant < 1) {
+            throw new RuntimeException('Authentification requise.');
         }
 
-        $db = new PDO(
-            'sqlite:' . __DIR__ . '/../database/database.sqlite'
-        );
-
-        $db->setAttribute(
-            PDO::ATTR_ERRMODE,
-            PDO::ERRMODE_EXCEPTION
-        );
-
-        $db->exec('PRAGMA foreign_keys = ON');
+        $this->utilisateurId = $identifiant;
 
         $this->model = new Souvenir($db);
 

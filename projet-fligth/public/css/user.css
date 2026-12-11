@@ -72,6 +72,11 @@ a {
     padding: 15px;
 }
 
+.gestionnaire-sidebar .navigation {
+    max-height: calc(100vh - 190px);
+    overflow-y: auto;
+}
+
 .nav-link {
     display: flex;
     align-items: center;
@@ -87,6 +92,20 @@ a {
 .nav-link.active {
     background: var(--blue);
     color: white;
+}
+
+.manager-logout {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.manager-logout:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
 }
 
 .nav-icon {
