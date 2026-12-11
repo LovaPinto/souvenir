@@ -608,6 +608,35 @@ button.btn-primary {
     border-color: var(--blue);
 }
 
+.audit-filters > div {
+    flex: 1 1 180px;
+}
+
+.audit-filters label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.audit-filters input[type="date"] {
+    width: 100%;
+}
+
+.audit-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.audit-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 24px;
+}
+
 /* FORMULAIRE DES SOUVENIRS */
 
 .form-group textarea,

@@ -62,12 +62,12 @@
 
 - `projet-fligth/app/Model/AuditLogModel.php` : enregistrement et recherche des événements du journal.
 - `projet-fligth/app/Controller/AdminJournalController.php` : préparation des filtres, de la pagination et des données affichées.
-- `projet-fligth/app/views/admin/journal.twig` : page d’administration du journal.
+- `projet-fligth/app/views/admin/journal.php` : page d’administration utilisant la même barre latérale, barre supérieure et feuille de style que les autres pages administrateur.
 - `projet-fligth/app/Controller/AuthController.php` : enregistrement des connexions échouées.
 - `projet-fligth/app/Controller/UtilisateurController.php` : enregistrement des changements de rôle et des désactivations de comptes.
 - `projet-fligth/app/Controller/CategorieController.php` : enregistrement des suppressions définitives de catégories.
 - `projet-fligth/app/config/routes.php` et `projet-fligth/app/views/layouts/sidebar.php` : accès protégé par le rôle administrateur et lien dans la barre latérale.
-- `projet-fligth/app/views/layout.twig` : ajout d’un bloc d’en-tête personnalisable pour la page du journal.
+- `projet-fligth/public/css/user.css` : styles des filtres et de la pagination assortis aux autres pages administrateur.
 - `projet-fligth/migrations/20261211000003_create_audit_log.sql` et `projet-fligth/schemas.sql` : table `AuditLog` et index.
 - `projet-fligth/SECURITY.md` et `Avancement_binome_niveau3_partie1.md` : règles de journalisation et suivi de l’étape.
 - Tests : `projet-fligth/tests/Unit/AuditLogModelTest.php`, `AdminJournalControllerTest.php`, `AuthControllerTest.php`, `UtilisateurControllerTest.php`, `SidebarTest.php` et `MigrateCommandTest.php`.

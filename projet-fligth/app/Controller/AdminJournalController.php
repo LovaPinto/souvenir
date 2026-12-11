@@ -129,23 +129,18 @@ class AdminJournalController
             return $value !== null && $value !== '';
         }));
 
-        $this->app->render('admin/journal', [
-            'title' => 'Journal des actions sensibles',
-            'entries' => $entries,
-            'actions' => self::ACTION_LABELS,
-            'users' => $this->auditLog->getUsers(),
-            'filters' => [
-                'action' => $action,
-                'user_id' => $userId,
-                'date_from' => $dateFrom,
-                'date_to' => $dateTo,
-            ],
-            'errors' => $errors,
-            'total' => $total,
-            'page' => $page,
-            'page_count' => $pageCount,
-            'filter_query' => $filterQuery,
-        ]);
+        $actions = self::ACTION_LABELS;
+        $users = $this->auditLog->getUsers();
+        $filters = [
+            'action' => $action,
+            'user_id' => $userId,
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+        ];
+        $page_count = $pageCount;
+        $filter_query = $filterQuery;
+
+        require __DIR__ . '/../views/admin/journal.php';
     }
 
     private function parseDate(string $value): ?DateTimeImmutable
