@@ -1,3 +1,7 @@
+UPDATE utilisateur
+SET email_verified_at = CURRENT_TIMESTAMP
+WHERE email_verified_at IS NULL;
+
 CREATE TABLE IF NOT EXISTS email_change_requests (
     user_id INTEGER PRIMARY KEY,
     pending_email TEXT NOT NULL UNIQUE,
