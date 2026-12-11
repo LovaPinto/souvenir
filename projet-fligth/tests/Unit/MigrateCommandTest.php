@@ -130,6 +130,36 @@ class MigrateCommandTest extends TestCase
         $this->assertCount(2, $names);
     }
 
+    public function testPasswordResetMigrationCreatesRequiredTables(): void
+    {
+        $projectRoot = dirname(__DIR__, 2);
+        $migrationPath = $projectRoot . '/migrations/20261211000001_create_password_reset.sql';
+        $sql = file_get_contents($migrationPath);
+
+        $this->assertNotFalse($sql);
+
+        $db = new SimplePdo('sqlite::memory:');
+        $db->exec(
+            'CREATE TABLE utilisateur (
+                id INTEGER PRIMARY KEY,
+                email TEXT NOT NULL,
+                mot_de_passe TEXT NOT NULL,
+                status TEXT NOT NULL
+            )'
+        );
+
+        foreach ($this->splitSql((string) $sql) as $statement) {
+            $db->exec($statement);
+        }
+
+        $tables = $db->fetchAll(
+            "SELECT name FROM sqlite_master
+             WHERE type = 'table'
+               AND name IN ('password_reset_tokens', 'password_reset_rate_limits')"
+        );
+        $this->assertCount(2, $tables);
+    }
+
 
     public function testSplitSqlPreservesUtf8Characters(): void
     {

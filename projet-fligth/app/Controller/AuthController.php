@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\LoginTentativeModel;
+use App\Model\PasswordResetModel;
 use App\Model\UtilisateurModel;
+use App\Utils\PasswordResetOutbox;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -24,12 +26,24 @@ class AuthController
     /** @var LoginTentativeModel */
     private $tentativeModel;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
-    {
+    /** @var PasswordResetModel */
+    private $passwordResetModel;
+
+    /** @var PasswordResetOutbox */
+    private $passwordResetOutbox;
+
+    public function __construct(
+        Engine $app,
+        SimplePdo $db,
+        Session $session,
+        PasswordResetOutbox $passwordResetOutbox
+    ) {
         $this->app = $app;
         $this->session = $session;
         $this->utilisateurModel = new UtilisateurModel($db);
         $this->tentativeModel = new LoginTentativeModel($db);
+        $this->passwordResetModel = new PasswordResetModel($db);
+        $this->passwordResetOutbox = $passwordResetOutbox;
     }
 
     // =================================
@@ -41,9 +55,160 @@ class AuthController
         $this->app->render('login', [
             'title' => 'Connexion',
             'error' => $this->session->get('login_error'),
+            'success' => $this->session->get('password_reset_success'),
         ]);
 
         $this->session->delete('login_error');
+        $this->session->delete('password_reset_success');
+    }
+
+    public function showPasswordResetRequest(): void
+    {
+        $this->passwordResetOutbox->assertAvailable();
+
+        $csrf = $this->csrfToken();
+        $message = $this->session->get('password_reset_message');
+        $this->session->delete('password_reset_message');
+
+        $this->app->render('password_reset_request', [
+            'title' => 'Mot de passe oublié',
+            'csrf' => $csrf,
+            'message' => is_string($message) ? $message : '',
+        ]);
+    }
+
+    public function requestPasswordReset(): void
+    {
+        if (!$this->verifyCsrf()) {
+            return;
+        }
+
+        $this->passwordResetOutbox->assertAvailable();
+
+        $request = $this->app->request();
+        $emailInput = $request->data['email'] ?? '';
+        $email = is_string($emailInput) ? strtolower(trim($emailInput)) : '';
+        $ipInput = $request->ip ?? '';
+        $ip = is_string($ipInput) ? trim($ipInput) : '';
+        if ($ip === '') {
+            $ip = 'unknown';
+        }
+
+        if (
+            $this->passwordResetModel->registerRequest($ip) &&
+            filter_var($email, FILTER_VALIDATE_EMAIL)
+        ) {
+            $userId = $this->passwordResetModel->findActiveUserIdByEmail($email);
+
+            if ($userId !== null) {
+                $token = bin2hex(random_bytes(32));
+                $expiresAt = gmdate('Y-m-d H:i:s', time() + 1800);
+                $this->passwordResetModel->createToken(
+                    $userId,
+                    hash('sha256', $token),
+                    $expiresAt
+                );
+
+                $resetUrl = $this->baseUrl()
+                    . 'mot-de-passe-reinitialiser?token='
+                    . rawurlencode($token);
+                $this->passwordResetOutbox->deliver($email, $resetUrl, $expiresAt);
+            }
+        }
+
+        $this->session->set(
+            'password_reset_message',
+            'Si un compte correspond à cette adresse, un lien de réinitialisation a été envoyé.'
+        );
+        $this->app->redirect($this->baseUrl() . 'mot-de-passe-oublie');
+    }
+
+    public function showPasswordResetForm(): void
+    {
+        $this->passwordResetOutbox->assertAvailable();
+
+        $request = $this->app->request();
+        $token = $request->query['token'] ?? '';
+        $token = is_string($token) ? $token : '';
+        $userId = $this->findValidResetTokenUser($token);
+
+        $this->renderPasswordResetForm(
+            $token,
+            $userId !== null,
+            $userId === null ? 'Ce lien est invalide ou expiré. Demandez-en un nouveau.' : ''
+        );
+    }
+
+    public function resetPassword(): void
+    {
+        if (!$this->verifyCsrf()) {
+            return;
+        }
+
+        $this->passwordResetOutbox->assertAvailable();
+
+        $request = $this->app->request();
+        $token = $request->data['token'] ?? '';
+        $token = is_string($token) ? $token : '';
+        $userId = $this->findValidResetTokenUser($token);
+
+        if ($userId === null) {
+            $this->renderPasswordResetForm(
+                $token,
+                false,
+                'Ce lien est invalide ou expiré. Demandez-en un nouveau.'
+            );
+            return;
+        }
+
+        $passwordInput = $request->data['mot_de_passe'] ?? '';
+        $password = is_string($passwordInput) ? $passwordInput : '';
+        $confirmationInput = $request->data['confirmation'] ?? '';
+        $confirmation = is_string($confirmationInput) ? $confirmationInput : '';
+
+        if (strlen($password) < 8) {
+            $this->renderPasswordResetForm(
+                $token,
+                true,
+                'Le mot de passe doit contenir au moins 8 caractères.'
+            );
+            return;
+        }
+
+        if ($password !== $confirmation) {
+            $this->renderPasswordResetForm(
+                $token,
+                true,
+                'Les mots de passe ne correspondent pas.'
+            );
+            return;
+        }
+
+        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+        if (!is_string($passwordHash)) {
+            throw new \RuntimeException('Impossible de sécuriser le nouveau mot de passe.');
+        }
+
+        $reset = $this->passwordResetModel->resetPassword(
+            hash('sha256', $token),
+            $passwordHash,
+            gmdate('Y-m-d H:i:s')
+        );
+
+        if (!$reset) {
+            $this->renderPasswordResetForm(
+                $token,
+                false,
+                'Ce lien est invalide ou expiré. Demandez-en un nouveau.'
+            );
+            return;
+        }
+
+        $this->session->set(
+            'password_reset_success',
+            'Votre mot de passe a été réinitialisé. Vous pouvez vous connecter.'
+        );
+        $this->app->redirect($this->baseUrl() . 'login');
     }
 
     // =================================
@@ -221,5 +386,64 @@ class AuthController
     private function baseUrl(): string
     {
         return (string) $this->app->get('flight.base_url');
+    }
+
+    private function csrfToken(): string
+    {
+        $token = $this->session->get('password_reset_csrf');
+
+        if (!is_string($token) || $token === '') {
+            $token = bin2hex(random_bytes(32));
+            $this->session->set('password_reset_csrf', $token);
+            $this->session->commit();
+        }
+
+        return $token;
+    }
+
+    private function verifyCsrf(): bool
+    {
+        $request = $this->app->request();
+        $submittedToken = $request->data['csrf'] ?? '';
+        $sessionToken = $this->session->get('password_reset_csrf');
+
+        if (
+            !is_string($submittedToken) ||
+            !is_string($sessionToken) ||
+            $sessionToken === '' ||
+            !hash_equals($sessionToken, $submittedToken)
+        ) {
+            $this->app->halt(403, 'Formulaire invalide.');
+            return false;
+        }
+
+        return true;
+    }
+
+    private function findValidResetTokenUser(string $token): ?int
+    {
+        if (preg_match('/\A[a-f0-9]{64}\z/D', $token) !== 1) {
+            return null;
+        }
+
+        return $this->passwordResetModel->findValidTokenUserId(
+            hash('sha256', $token),
+            gmdate('Y-m-d H:i:s')
+        );
+    }
+
+    private function renderPasswordResetForm(
+        string $token,
+        bool $tokenIsValid,
+        string $error
+    ): void {
+        $csrf = $this->csrfToken();
+        $this->app->render('password_reset_form', [
+            'title' => 'Réinitialiser le mot de passe',
+            'csrf' => $csrf,
+            'token' => $token,
+            'token_valid' => $tokenIsValid,
+            'error' => $error,
+        ]);
     }
 }

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\AuthController;
+use App\Utils\Config;
+use App\Utils\PasswordResetOutbox;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -12,6 +14,13 @@ use PHPUnit\Framework\TestCase;
 
 class AuthControllerTest extends TestCase
 {
+    private function passwordResetOutbox(): PasswordResetOutbox
+    {
+        return new PasswordResetOutbox(new Config([
+            'app' => ['env' => 'development'],
+        ]));
+    }
+
     public function testShowLoginRendersLoginView(): void
     {
         // render() is a mapped Engine method (via __call), not a real method
@@ -26,7 +35,8 @@ class AuthControllerTest extends TestCase
                 'login',
                 $this->callback(static function (array $data): bool {
                     return array_key_exists('title', $data)
-                        && array_key_exists('error', $data);
+                        && array_key_exists('error', $data)
+                        && array_key_exists('success', $data);
                 })
             );
 
@@ -35,15 +45,15 @@ class AuthControllerTest extends TestCase
             ->getMock();
 
         $session->method('get')->willReturn(null);
-        $session->expects($this->once())
+        $session->expects($this->exactly(2))
             ->method('delete')
-            ->with('login_error');
+            ->withConsecutive(['login_error'], ['password_reset_success']);
 
         $db = $this->getMockBuilder(SimplePdo::class)
             ->disableOriginalConstructor()
             ->getMock();
 
-        $controller = new AuthController($app, $db, $session);
+        $controller = new AuthController($app, $db, $session, $this->passwordResetOutbox());
         $controller->showLogin();
     }
 
@@ -77,7 +87,7 @@ class AuthControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
 
-        $controller = new AuthController($app, $db, $session);
+        $controller = new AuthController($app, $db, $session, $this->passwordResetOutbox());
         $controller->showRegister();
     }
 
@@ -123,7 +133,7 @@ class AuthControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
 
-        $controller = new AuthController($app, $db, $session);
+        $controller = new AuthController($app, $db, $session, $this->passwordResetOutbox());
         $controller->register();
     }
 
@@ -206,7 +216,7 @@ class AuthControllerTest extends TestCase
             ->method('redirect')
             ->with('/souvenirs');
 
-        $controller = new AuthController($app, $db, $session);
+        $controller = new AuthController($app, $db, $session, $this->passwordResetOutbox());
         $controller->login();
     }
 
@@ -274,7 +284,7 @@ class AuthControllerTest extends TestCase
             ->method('redirect')
             ->with('/dashboard');
 
-        $controller = new AuthController($app, $db, $session);
+        $controller = new AuthController($app, $db, $session, $this->passwordResetOutbox());
         $controller->login();
     }
 }

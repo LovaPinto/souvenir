@@ -117,6 +117,15 @@
             margin-bottom: 20px;
             font-size: 13px;
         }
+
+        .success {
+            background: #dcfce7;
+            color: #15803d;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
     </style>
 </head>
 
@@ -132,6 +141,12 @@
     {% if error %}
         <div class="error">
             {{ error }}
+        </div>
+    {% endif %}
+
+    {% if success %}
+        <div class="success">
+            {{ success }}
         </div>
     {% endif %}
 

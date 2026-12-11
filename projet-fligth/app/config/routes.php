@@ -60,6 +60,10 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/login/traitement', [AuthController::class, 'login']);
         $router->get('/inscription', [AuthController::class, 'showRegister']);
         $router->post('/inscription/traitement', [AuthController::class, 'register']);
+        $router->get('/mot-de-passe-oublie', [AuthController::class, 'showPasswordResetRequest']);
+        $router->post('/mot-de-passe-oublie', [AuthController::class, 'requestPasswordReset']);
+        $router->get('/mot-de-passe-reinitialiser', [AuthController::class, 'showPasswordResetForm']);
+        $router->post('/mot-de-passe-reinitialiser', [AuthController::class, 'resetPassword']);
         $router->post('/logout', [AuthController::class, 'logout']);
         $router->get('/me', [AuthController::class, 'me']);
 

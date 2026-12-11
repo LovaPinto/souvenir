@@ -81,6 +81,8 @@ When adding pages with third-party scripts, styles, or iframes, **update CSP del
 - When you add login: regenerate session id after privilege change; use HTTPS in production; set cookie flags appropriately for your deploy.
 - Do not store passwords in plain text; use `password_hash` / `password_verify` (or a maintained auth library).
 - CSRF protection is **not** shipped by default in this minimal skeleton — if you add cookie-session form POSTs that change state, add CSRF (or equivalent) and document it; see Flight security docs.
+- Password-reset tokens are random, stored hashed, expire after 30 minutes, and are invalidated after use. The simulated mail outbox is development-only; `app/log/password-reset-outbox.json` contains a live reset link, is outside the web root and gitignored, and should be deleted after testing.
+- Password-reset requests are limited to five per IP per 15 minutes and always return the same message whether the account exists or not.
 
 ---
 
