@@ -34,7 +34,8 @@ class UtilisateurControllerTest extends TestCase
                 prenom TEXT,
                 email TEXT,
                 mot_de_passe TEXT,
-                role_id INTEGER
+                role_id INTEGER,
+                status TEXT
             )'
         );
 
@@ -107,5 +108,67 @@ class UtilisateurControllerTest extends TestCase
         $this->assertTrue(password_verify('password123', (string) $utilisateur['mot_de_passe']));
 
         $this->assertIsString($this->session->get('utilisateur_success'));
+    }
+
+    public function testMettreAJourAcceptsRouteIdAsString(): void
+    {
+        $this->db->exec("
+            INSERT INTO utilisateur (id, nom, prenom, email, mot_de_passe, role_id, status)
+            VALUES (1, 'Doe', 'Jane', 'jane@example.com', 'old-hash', 1, 'actif')
+        ");
+
+        $app = $this->mockEngine([
+            'csrf' => 'csrf-token-test',
+            'nom' => 'Doe',
+            'prenom' => 'Jane',
+            'email' => 'jane.updated@example.com',
+            'role' => 'USER',
+            'status' => 'actif',
+            'mot_de_passe' => '',
+            'confirmation' => '',
+        ], '/utilisateurs/1/modifier');
+
+        $controller = new UtilisateurController($app, $this->db, $this->session);
+        $controller->mettreAJour('1');
+
+        $stmt = $this->db->prepare('SELECT email FROM utilisateur WHERE id = :id');
+        $stmt->execute([':id' => 1]);
+        $this->assertSame('jane.updated@example.com', $stmt->fetchColumn());
+        $this->assertIsString($this->session->get('utilisateur_success'));
+        $this->assertNull($this->session->get('utilisateur_warning'));
+    }
+
+    public function testModifierRendersNonceProtectedConfirmationPrompt(): void
+    {
+        $this->db->exec("
+            INSERT INTO utilisateur (id, nom, prenom, email, mot_de_passe, role_id, status)
+            VALUES (1, 'Doe', 'Jane', 'jane@example.com', 'old-hash', 1, 'actif')
+        ");
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get'])
+            ->getMock();
+
+        $app->method('get')->willReturnCallback(static function (string $key): string {
+            return $key === 'csp_nonce' ? 'test-csp-nonce' : '/';
+        });
+
+        $controller = new UtilisateurController($app, $this->db, $this->session);
+
+        ob_start();
+        try {
+            $controller->modifier('1');
+            $html = (string) ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+
+        $this->assertStringContainsString('nonce="test-csp-nonce"', $html);
+        $this->assertStringContainsString(
+            'Êtes-vous sûr de vouloir enregistrer cette modification ?',
+            $html
+        );
+        $this->assertStringContainsString('event.preventDefault()', $html);
     }
 }

@@ -17,11 +17,11 @@ $total = $total ?? count($utilisateurs);
 <section class="page-heading">
     <div>
         <h1>Utilisateurs inscrits</h1>
-        <p>Filtrez les utilisateurs par rôle ou statut. La désactivation ne supprime pas le compte de la base.</p>
+        <p>Filtrez les utilisateurs par rÃ´le ou statut. La dÃ©sactivation ne supprime pas le compte de la base.</p>
     </div>
 
     <a href="/utilisateurs/ajouter" class="btn-primary">
-        + Créer un administrateur
+        + CrÃ©er un administrateur
     </a>
 </section>
 
@@ -46,7 +46,7 @@ $total = $total ?? count($utilisateurs);
         <input
             type="search"
             name="recherche"
-            placeholder="Rechercher par nom, prénom ou e-mail..."
+            placeholder="Rechercher par nom, prÃ©nom ou e-mail..."
             value="<?= htmlspecialchars(
                 $recherche,
                 ENT_QUOTES,
@@ -59,7 +59,7 @@ $total = $total ?? count($utilisateurs);
         <select name="role">
 
             <option value="" <?= $role === '' ? 'selected' : '' ?>>
-                Tous les rôles
+                Tous les rÃ´les
             </option>
 
             <option value="ADMIN" <?= $role === 'ADMIN' ? 'selected' : '' ?>>
@@ -95,14 +95,14 @@ $total = $total ?? count($utilisateurs);
         </button>
 
         <a href="/utilisateurs" class="btn-secondary">
-            Réinitialiser
+            RÃ©initialiser
         </a>
 
     </form>
 
     <p class="result-count">
 
-        <?= (int) $total ?> utilisateur(s) trouvé(s)
+        <?= (int) $total ?> utilisateur(s) trouvÃ©(s)
 
     </p>
 
@@ -111,9 +111,9 @@ $total = $total ?? count($utilisateurs);
             <thead>
                 <tr>
                     <th>Nom</th>
-                    <th>Prénom</th>
+                    <th>PrÃ©nom</th>
                     <th>Email</th>
-                    <th>Rôle</th>
+                    <th>RÃ´le</th>
                     <th>Statut</th>
                     <th>Actions</th>
                 </tr>
@@ -121,7 +121,7 @@ $total = $total ?? count($utilisateurs);
             <tbody>
                 <?php if (empty($utilisateurs)): ?>
                     <tr>
-                        <td colspan="6" class="empty-state">Aucun utilisateur actif trouvé.</td>
+                        <td colspan="6" class="empty-state">Aucun utilisateur actif trouvÃ©.</td>
                     </tr>
                 <?php endif; ?>
 
@@ -140,7 +140,8 @@ $total = $total ?? count($utilisateurs);
                                 <?= htmlspecialchars((string) ($u['status'] ?? 'actif'), ENT_QUOTES, 'UTF-8') ?>
                             </span>
                         </td>
-                        <td class="table-actions">
+                                                <td class="table-actions">
+                            <a href="/utilisateurs/<?= $id ?>/modifier" class="btn-secondary">Modifier</a>
                             <?php if ($estMoi): ?>
                                 <span class="btn-secondary" style="opacity:.6; cursor:not-allowed;">Vous</span>
                             <?php else: ?>
@@ -197,3 +198,4 @@ $total = $total ?? count($utilisateurs);
 </section>
 
 <?php require __DIR__ . '/../layouts/footer.php'; ?>
+

@@ -41,7 +41,7 @@ $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
     $router->get('/categories', [CategorieController::class, 'index']);
 
-    // Espace personnel - accessible à tout utilisateur connecté (USER ou ADMIN)
+    // Espace personnel - accessible Ã  tout utilisateur connectÃ© (USER ou ADMIN)
     $router->group('', function (Router $router) {
         $router->get('/dashboard', [DashboardController::class, 'index']);
     }, [AuthMiddleware::class]);
@@ -78,6 +78,16 @@ $router->group('', function (Router $router) use ($config) {
             $router->post(
                 '/utilisateurs/ajouter',
                 [UtilisateurController::class, 'enregistrer']
+            );
+
+            $router->get(
+                '/utilisateurs/@id:[0-9]+/modifier',
+                [UtilisateurController::class, 'modifier']
+            );
+
+            $router->post(
+                '/utilisateurs/@id:[0-9]+/modifier',
+                [UtilisateurController::class, 'mettreAJour']
             );
 
             $router->post(
@@ -164,3 +174,4 @@ $router->get('/souvenirs/@id/supprimer', [
 $router->post('/souvenirs/@id/supprimer', [
     SouvenirController::class, 'confirmerSuppression'
 ]);
+

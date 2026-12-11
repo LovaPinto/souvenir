@@ -196,6 +196,108 @@ class UtilisateurModel
     }
 
     /**
+     * Trouver un utilisateur par son identifiant.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findById(int $id): ?array
+    {
+        $sql = "
+            SELECT
+                u.id,
+                u.nom,
+                u.prenom,
+                u.email,
+                u.role_id,
+                u.status,
+                r.nom AS role
+            FROM utilisateur u
+            LEFT JOIN role r ON r.id = u.role_id
+            WHERE u.id = :id
+            LIMIT 1
+        ";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':id' => $id]);
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($result) ? $result : null;
+    }
+
+    /**
+     * Vérifier si un email est déjà utilisé par un autre utilisateur.
+     */
+    public function emailExistePourAutre(string $email, int $id): bool
+    {
+        $stmt = $this->db->prepare("
+            SELECT COUNT(*)
+            FROM utilisateur
+            WHERE email = :email AND id <> :id
+        ");
+
+        $stmt->execute([
+            ':email' => $email,
+            ':id' => $id,
+        ]);
+
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    /**
+     * Mettre à jour un utilisateur.
+     */
+    public function mettreAJour(
+        int $id,
+        string $nom,
+        string $prenom,
+        string $email,
+        string $role,
+        string $status,
+        ?string $motDePasseHash = null
+    ): bool {
+        $role = strtoupper($role);
+        if (!in_array($role, ['USER', 'ADMIN'], true)) {
+            throw new \InvalidArgumentException('Rôle invalide.');
+        }
+
+        $status = strtolower(trim($status));
+        if (!in_array($status, ['actif', 'inactif'], true)) {
+            throw new \InvalidArgumentException('Statut invalide.');
+        }
+
+        $sql = "
+            UPDATE utilisateur
+            SET
+                nom = :nom,
+                prenom = :prenom,
+                email = :email,
+                status = :status,
+                role_id = (SELECT id FROM role WHERE nom = :role LIMIT 1)
+        ";
+
+        $params = [
+            ':nom' => $nom,
+            ':prenom' => $prenom,
+            ':email' => $email,
+            ':status' => $status,
+            ':role' => $role,
+            ':id' => $id,
+        ];
+
+        if ($motDePasseHash !== null && $motDePasseHash !== '') {
+            $sql .= ", mot_de_passe = :mot_de_passe";
+            $params[':mot_de_passe'] = $motDePasseHash;
+        }
+
+        $sql .= " WHERE id = :id";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    /**
      * Désactiver un utilisateur (soft delete).
      */
     public function desactiver(int $id): bool

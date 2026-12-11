@@ -8,9 +8,8 @@ use App\Model\UtilisateurModel;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
-
 /**
- * Gestion des utilisateurs (réservée aux administrateurs).
+ * Gestion des utilisateurs (rÃƒÂ©servÃƒÂ©e aux administrateurs).
  */
 class UtilisateurController
 {
@@ -136,7 +135,7 @@ class UtilisateurController
         $erreur = $this->valider($nom, $prenom, $email, $password, $confirmation);
 
         if ($erreur === '' && $this->utilisateurModel->emailExiste($email)) {
-            $erreur = 'Cet e-mail est déjà utilisé.';
+            $erreur = 'Cet e-mail est dÃƒÂ©jÃƒÂ  utilisÃƒÂ©.';
         }
 
         if ($erreur === '') {
@@ -152,7 +151,7 @@ class UtilisateurController
 
             $this->session->set(
                 'utilisateur_success',
-                'Le compte administrateur a été créé avec succès.'
+                'Le compte administrateur a ÃƒÂ©tÃƒÂ© crÃƒÂ©ÃƒÂ© avec succÃƒÂ¨s.'
             );
 
             $this->app->redirect($this->baseUrl() . 'utilisateurs/ajouter');
@@ -166,16 +165,121 @@ class UtilisateurController
     }
 
     /**
-     * Désactiver un utilisateur (soft delete). Ne supprime pas la ligne en base.
+     * DÃƒÂ©sactiver un utilisateur (soft delete). Ne supprime pas la ligne en base.
      */
-    public function desactiver(int $id): void
+    public function modifier(int|string $id): void
     {
+        $id = (int) $id;
+
+        $utilisateur = $this->utilisateurModel->findById($id);
+
+        if ($utilisateur === null) {
+            $this->app->notFound();
+            return;
+        }
+
+        $csrf = $this->csrfToken();
+        $cspNonce = (string) $this->app->get('csp_nonce');
+        $erreur = $this->consommerFlash('utilisateur_error');
+        $succes = $this->consommerFlash('utilisateur_success');
+        $avertissement = $this->consommerFlash('utilisateur_warning');
+
+        $valeurs = [
+            'nom' => (string) ($utilisateur['nom'] ?? ''),
+            'prenom' => (string) ($utilisateur['prenom'] ?? ''),
+            'email' => (string) ($utilisateur['email'] ?? ''),
+            'role' => strtoupper((string) ($utilisateur['role'] ?? 'USER')),
+            'status' => $this->normaliserStatut((string) ($utilisateur['status'] ?? 'actif')),
+        ];
+
+        $utilisateurConnecteId = (int) (($this->session->get('utilisateur')['id'] ?? 0));
+        $estMoi = $id === $utilisateurConnecteId;
+
+        require __DIR__ . '/../views/utilisateurs/modifier.php';
+    }
+
+    public function mettreAJour(int|string $id): void
+    {
+        $id = (int) $id;
+
+        $this->verifierCsrf();
+
+        $existant = $this->utilisateurModel->findById($id);
+        if ($existant === null) {
+            $this->app->notFound();
+            return;
+        }
+
+        $request = $this->app->request();
+        $nom = trim((string) ($request->data['nom'] ?? ''));
+        $prenom = trim((string) ($request->data['prenom'] ?? ''));
+        $email = strtolower(trim((string) ($request->data['email'] ?? '')));
+        $role = strtoupper((string) ($request->data['role'] ?? 'USER'));
+        $status = $this->normaliserStatut((string) ($request->data['status'] ?? 'actif'));
+        $password = (string) ($request->data['mot_de_passe'] ?? '');
+        $confirmation = (string) ($request->data['confirmation'] ?? '');
+
+        $utilisateurConnecteId = (int) (($this->session->get('utilisateur')['id'] ?? 0));
+        $estMoi = $id === $utilisateurConnecteId;
+
+        $valeurs = [
+            'nom' => $nom,
+            'prenom' => $prenom,
+            'email' => $email,
+            'role' => $role,
+            'status' => $status,
+        ];
+
+        $erreur = $this->validerModification($nom, $prenom, $email, $role, $status, $password, $confirmation, $estMoi);
+
+        if ($erreur === '' && $this->utilisateurModel->emailExistePourAutre($email, $id)) {
+            $erreur = 'Cet e-mail est dÃ©jÃ  utilisÃ© par un autre utilisateur.';
+        }
+
+        if ($erreur === '') {
+            $hash = ($password !== '') ? password_hash($password, PASSWORD_DEFAULT) : null;
+            $modifie = $this->utilisateurModel->mettreAJour($id, $nom, $prenom, $email, $role, $status, $hash);
+
+            $message = $modifie
+                ? 'Utilisateur modifiÃ© avec succÃ¨s. VÃ©rifiez les informations avant de continuer.'
+                : 'Aucune modification dÃ©tectÃ©e, mais les informations ont Ã©tÃ© vÃ©rifiÃ©es.';
+
+            if ($estMoi) {
+                $sessionUser = $this->session->get('utilisateur');
+                if (is_array($sessionUser)) {
+                    $sessionUser['nom'] = $nom;
+                    $sessionUser['prenom'] = $prenom;
+                    $sessionUser['email'] = $email;
+                    $sessionUser['role'] = $role;
+                    $sessionUser['status'] = $status;
+                    $this->session->set('utilisateur', $sessionUser);
+                    $this->session->commit();
+                }
+            }
+
+            $typeMessage = $modifie ? 'utilisateur_success' : 'utilisateur_warning';
+            $this->session->set($typeMessage, $message);
+            $this->app->redirect($this->baseUrl() . 'utilisateurs/' . $id . '/modifier');
+            return;
+        }
+
+        $csrf = $this->csrfToken();
+        $cspNonce = (string) $this->app->get('csp_nonce');
+        $succes = '';
+        $avertissement = '';
+        require __DIR__ . '/../views/utilisateurs/modifier.php';
+    }
+
+    public function desactiver(int|string $id): void
+    {
+        $id = (int) $id;
+
         $this->verifierCsrf();
 
         $utilisateurConnecteId = (int) (($this->session->get('utilisateur')['id'] ?? 0));
 
         if ($id === $utilisateurConnecteId) {
-            $this->session->set('utilisateur_error', 'Vous ne pouvez pas désactiver votre propre compte.');
+            $this->session->set('utilisateur_error', 'Vous ne pouvez pas dÃ©sactiver votre propre compte.');
             $this->app->redirect($this->baseUrl() . 'utilisateurs');
             return;
         }
@@ -183,9 +287,9 @@ class UtilisateurController
         $ok = $this->utilisateurModel->desactiver($id);
 
         if ($ok) {
-            $this->session->set('utilisateur_success', 'Utilisateur désactivé avec succès.');
+            $this->session->set('utilisateur_success', 'Utilisateur dÃ©sactivÃ© avec succÃ¨s.');
         } else {
-            $this->session->set('utilisateur_error', 'Utilisateur introuvable ou déjà inactif.');
+            $this->session->set('utilisateur_error', 'Utilisateur introuvable ou dÃ©jÃ  inactif.');
         }
 
         $this->app->redirect($this->baseUrl() . 'utilisateurs');
@@ -203,7 +307,7 @@ class UtilisateurController
         }
 
         if (strlen($password) < 8) {
-            return 'Le mot de passe doit contenir au moins 8 caractères.';
+            return 'Le mot de passe doit contenir au moins 8 caractÃ¨res.';
         }
 
         if ($password !== $confirmation) {
@@ -211,6 +315,56 @@ class UtilisateurController
         }
 
         return '';
+    }
+
+    private function validerModification(
+        string $nom,
+        string $prenom,
+        string $email,
+        string $role,
+        string $status,
+        string $password,
+        string $confirmation,
+        bool $estMoi
+    ): string {
+        if ($nom === '' || $prenom === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return 'Veuillez renseigner des informations valides.';
+        }
+
+        if (!in_array($role, ['ADMIN', 'USER'], true)) {
+            return 'RÃ´le invalide.';
+        }
+
+        if (!in_array($status, ['actif', 'inactif'], true)) {
+            return 'Statut invalide.';
+        }
+
+        if ($estMoi && $status !== 'actif') {
+            return 'Vous ne pouvez pas dÃ©sactiver votre propre compte.';
+        }
+
+        if ($password !== '' || $confirmation !== '') {
+            if (strlen($password) < 8) {
+                return 'Le mot de passe doit contenir au moins 8 caractÃ¨res.';
+            }
+            if ($password !== $confirmation) {
+                return 'Les mots de passe ne correspondent pas.';
+            }
+        }
+
+        return '';
+    }
+
+    private function normaliserStatut(string $status): string
+    {
+        $status = strtolower(trim($status));
+        if (in_array($status, ['actif', 'active'], true)) {
+            return 'actif';
+        }
+        if (in_array($status, ['inactif', 'inactive'], true)) {
+            return 'inactif';
+        }
+        return $status;
     }
 
     private function csrfToken(): string
@@ -254,3 +408,9 @@ class UtilisateurController
         return (string) $this->app->get('flight.base_url');
     }
 }
+
+
+
+
+
+
