@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\LoginTentativeModel;
+use App\Model\AuditLogModel;
 use App\Model\EmailVerificationModel;
 use App\Model\PasswordResetModel;
 use App\Model\UtilisateurModel;
@@ -33,6 +34,9 @@ class AuthController
     /** @var EmailVerificationModel */
     private $emailVerificationModel;
 
+    /** @var AuditLogModel */
+    private $auditLog;
+
     /** @var DevelopmentEmailOutbox */
     private $emailOutbox;
 
@@ -48,6 +52,7 @@ class AuthController
         $this->tentativeModel = new LoginTentativeModel($db);
         $this->passwordResetModel = new PasswordResetModel($db);
         $this->emailVerificationModel = new EmailVerificationModel($db);
+        $this->auditLog = new AuditLogModel($db);
         $this->emailOutbox = $emailOutbox;
     }
 
@@ -345,6 +350,10 @@ class AuthController
         ) {
             // Enregistrer la tentative échouée
             $this->tentativeModel->enregistrerTentative($email, $ip);
+            $subjectUserId = is_array($utilisateur)
+                ? (int) $utilisateur['id']
+                : null;
+            $this->auditLog->recordFailedLogin($subjectUserId);
 
             $this->session->set('login_error', 'Identifiants incorrects.');
             $this->app->redirect($loginUrl);
@@ -352,6 +361,7 @@ class AuthController
         }
 
         if ($utilisateur['email_verified_at'] === null) {
+            $this->auditLog->recordFailedLogin((int) $utilisateur['id']);
             $this->session->set(
                 'login_error',
                 'Veuillez vérifier votre adresse e-mail avant de vous connecter.'

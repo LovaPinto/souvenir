@@ -50,6 +50,19 @@ CREATE TABLE IF NOT EXISTS email_change_requests (
     FOREIGN KEY (user_id) REFERENCES utilisateur(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS AuditLog (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor_user_id INTEGER,
+    subject_user_id INTEGER,
+    action TEXT NOT NULL,
+    target_type TEXT NOT NULL,
+    target_id INTEGER,
+    details TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (actor_user_id) REFERENCES utilisateur(id) ON DELETE SET NULL,
+    FOREIGN KEY (subject_user_id) REFERENCES utilisateur(id) ON DELETE SET NULL
+);
+
 -- -----------------------------------------------------------------------------
 -- catégories (globales, nom unique insensible à la casse)
 -- -----------------------------------------------------------------------------
@@ -183,6 +196,18 @@ CREATE INDEX IF NOT EXISTS idx_email_verification_tokens_expiry
 
 CREATE INDEX IF NOT EXISTS idx_email_verification_rate_ip_time
     ON email_verification_rate_limits(requester_ip, requested_at);
+
+CREATE INDEX IF NOT EXISTS idx_audit_log_action
+    ON AuditLog(action);
+
+CREATE INDEX IF NOT EXISTS idx_audit_log_actor
+    ON AuditLog(actor_user_id);
+
+CREATE INDEX IF NOT EXISTS idx_audit_log_subject
+    ON AuditLog(subject_user_id);
+
+CREATE INDEX IF NOT EXISTS idx_audit_log_created_at
+    ON AuditLog(created_at);
 
 CREATE INDEX IF NOT EXISTS idx_souvenir_utilisateur
     ON souvenir(utilisateur_id);

@@ -48,12 +48,13 @@ class SidebarTest extends TestCase
         return (string) ob_get_clean();
     }
 
-    public function testUserSidebarHidesDashboardAndCategories(): void
+    public function testUserSidebarHidesAdminLinks(): void
     {
         $html = $this->renderSidebar('USER');
 
         $this->assertStringNotContainsString('Tableau de bord', $html);
         $this->assertStringNotContainsString('Mes catégories', $html);
+        $this->assertStringNotContainsString('Journal des actions', $html);
         $this->assertStringContainsString('Mes souvenirs', $html);
         $this->assertStringContainsString('Déconnexion', $html);
         $this->assertStringContainsString('action="/logout"', $html);
@@ -65,6 +66,7 @@ class SidebarTest extends TestCase
 
         $this->assertStringContainsString('Tableau de bord', $html);
         $this->assertStringContainsString('Mes catégories', $html);
+        $this->assertStringContainsString('Journal des actions', $html);
         $this->assertStringContainsString('Déconnexion', $html);
     }
 }

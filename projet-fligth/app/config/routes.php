@@ -9,6 +9,7 @@
  */
 
 use App\Controller\AuthController;
+use App\Controller\AdminJournalController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
 use App\Controller\UtilisateurController;
@@ -21,25 +22,8 @@ use App\Controller\DashboardController;
 use App\Controller\CategorieController;
 use App\Controller\SouvenirController;
 
-// GESTION DES CATEGORIES
-
-$router->get('/categories', [CategorieController::class, 'index']);
-
-$router->get('/categories/ajouter', [CategorieController::class, 'ajouter']);
-
-$router->post('/categories/ajouter', [CategorieController::class, 'enregistrer']);
-
-$router->get('/categories/@id:[0-9]+/modifier', [CategorieController::class, 'modifier']);
-
-$router->post('/categories/@id:[0-9]+/modifier', [CategorieController::class, 'mettreAJour']);
-
-$router->get('/categories/@id:[0-9]+/supprimer', [CategorieController::class, 'supprimer']);
-
-$router->post('/categories/@id:[0-9]+/supprimer', [CategorieController::class, 'confirmerSuppression']);
-
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
-    $router->get('/categories', [CategorieController::class, 'index']);
 
     // Espace personnel - accessible Ã  tout utilisateur connectÃ© (USER ou ADMIN)
     $router->group('', function (Router $router) {
@@ -71,6 +55,26 @@ $router->group('', function (Router $router) use ($config) {
 
         // Gestion des utilisateurs - réservé aux administrateurs
         $router->group('', function (Router $router) {
+            $router->get('/categories', [CategorieController::class, 'index']);
+            $router->get('/categories/ajouter', [CategorieController::class, 'ajouter']);
+            $router->post('/categories/ajouter', [CategorieController::class, 'enregistrer']);
+            $router->get(
+                '/categories/@id:[0-9]+/modifier',
+                [CategorieController::class, 'modifier']
+            );
+            $router->post(
+                '/categories/@id:[0-9]+/modifier',
+                [CategorieController::class, 'mettreAJour']
+            );
+            $router->get(
+                '/categories/@id:[0-9]+/supprimer',
+                [CategorieController::class, 'supprimer']
+            );
+            $router->post(
+                '/categories/@id:[0-9]+/supprimer',
+                [CategorieController::class, 'confirmerSuppression']
+            );
+
             $router->get(
                 '/utilisateurs',
                 [UtilisateurController::class, 'index']
@@ -100,47 +104,14 @@ $router->group('', function (Router $router) use ($config) {
                 '/utilisateurs/@id:[0-9]+/desactiver',
                 [UtilisateurController::class, 'desactiver']
             );
+
+            $router->get(
+                '/admin/journal',
+                [AdminJournalController::class, 'index']
+            );
         }, [AuthMiddleware::class, AdminMiddleware::class]);
     }
 }, [SecurityHeadersMiddleware::class]);
-
-// GESTION DES CATEGORIES
-
-$router->get(
-    '/categories',
-    [CategorieController::class, 'index']
-);
-
-$router->get(
-    '/categories/ajouter',
-    [CategorieController::class, 'ajouter']
-);
-
-$router->post(
-    '/categories/ajouter',
-    [CategorieController::class, 'enregistrer']
-);
-
-$router->get(
-    '/categories/@id:[0-9]+/modifier',
-    [CategorieController::class, 'modifier']
-);
-
-$router->post(
-    '/categories/@id:[0-9]+/modifier',
-    [CategorieController::class, 'mettreAJour']
-);
-
-$router->get(
-    '/categories/@id:[0-9]+/supprimer',
-    [CategorieController::class, 'supprimer']
-);
-
-$router->post(
-    '/categories/@id:[0-9]+/supprimer',
-    [CategorieController::class, 'confirmerSuppression']
-);
-
 
 // GESTION DES SOUVENIRS
 

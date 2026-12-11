@@ -14,6 +14,22 @@ use PHPUnit\Framework\TestCase;
 
 class AuthControllerTest extends TestCase
 {
+    private function createAuditLogTable(SimplePdo $db): void
+    {
+        $db->exec(
+            'CREATE TABLE "AuditLog" (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                actor_user_id INTEGER,
+                subject_user_id INTEGER,
+                action TEXT NOT NULL,
+                target_type TEXT NOT NULL,
+                target_id INTEGER,
+                details TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+    }
+
     private function emailOutbox(): DevelopmentEmailOutbox
     {
         return new DevelopmentEmailOutbox(new Config([
@@ -180,6 +196,7 @@ class AuthControllerTest extends TestCase
                 date_tentative TEXT
             )'
         );
+        $this->createAuditLogTable($db);
 
         $request = new class {
             /** @var \ArrayObject<string, string> */
@@ -233,6 +250,84 @@ class AuthControllerTest extends TestCase
         $controller->login();
     }
 
+    public function testWrongPasswordIsRecordedWithoutEmailOrPassword(): void
+    {
+        $db = new SimplePdo('sqlite::memory:');
+        $db->exec('CREATE TABLE role (id INTEGER PRIMARY KEY, nom TEXT)');
+        $db->exec("INSERT INTO role (id, nom) VALUES (1, 'USER')");
+        $db->exec(
+            'CREATE TABLE utilisateur (
+                id INTEGER PRIMARY KEY,
+                nom TEXT,
+                prenom TEXT,
+                email TEXT,
+                mot_de_passe TEXT,
+                role_id INTEGER,
+                status TEXT NOT NULL DEFAULT \'actif\',
+                email_verified_at TEXT
+            )'
+        );
+        $hash = password_hash('correct-password', PASSWORD_DEFAULT);
+        $stmt = $db->prepare(
+            'INSERT INTO utilisateur
+                (id, nom, prenom, email, mot_de_passe, role_id, email_verified_at)
+             VALUES (1, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)'
+        );
+        $stmt->execute(['Doe', 'Jane', 'jane@example.com', $hash]);
+        $db->exec(
+            'CREATE TABLE login_tentatives (
+                email TEXT,
+                adresse_ip TEXT,
+                succes INTEGER,
+                date_tentative TEXT
+            )'
+        );
+        $this->createAuditLogTable($db);
+
+        $request = new class {
+            /** @var \ArrayObject<string,string> */
+            public $data;
+
+            /** @var string */
+            public $ip = '192.0.2.1';
+
+            public function __construct()
+            {
+                $this->data = new \ArrayObject([
+                    'email' => 'jane@example.com',
+                    'mot_de_passe' => 'incorrect-password',
+                ]);
+            }
+        };
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['redirect', 'request'])
+            ->onlyMethods(['get'])
+            ->getMock();
+        $app->method('request')->willReturn($request);
+        $app->method('get')->willReturn('/');
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/login');
+
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+
+        (new AuthController($app, $db, $session, $this->emailOutbox()))->login();
+
+        $entry = $db->query('SELECT * FROM "AuditLog"');
+        $this->assertNotFalse($entry);
+        $row = $entry->fetch(\PDO::FETCH_ASSOC);
+        $this->assertIsArray($row);
+        $this->assertSame('login_failed', $row['action']);
+        $this->assertSame(1, (int) $row['subject_user_id']);
+        $this->assertNull($row['details']);
+        $this->assertArrayNotHasKey('email', $row);
+        $this->assertArrayNotHasKey('mot_de_passe', $row);
+        $this->assertArrayNotHasKey('adresse_ip', $row);
+    }
+
     public function testLoginRequiresVerifiedEmailBeforeCreatingASession(): void
     {
         $db = new SimplePdo('sqlite::memory:');
@@ -264,6 +359,7 @@ class AuthControllerTest extends TestCase
                 date_tentative TEXT
             )'
         );
+        $this->createAuditLogTable($db);
 
         $request = new class {
             /** @var \ArrayObject<string, string> */
@@ -307,6 +403,16 @@ class AuthControllerTest extends TestCase
 
         $controller = new AuthController($app, $db, $session, $this->emailOutbox());
         $controller->login();
+
+        $auditEntry = $db->query(
+            'SELECT action, subject_user_id, details FROM "AuditLog"'
+        );
+        $this->assertNotFalse($auditEntry);
+        $auditRow = $auditEntry->fetch(\PDO::FETCH_ASSOC);
+        $this->assertIsArray($auditRow);
+        $this->assertSame('login_failed', $auditRow['action']);
+        $this->assertSame(1, (int) $auditRow['subject_user_id']);
+        $this->assertNull($auditRow['details']);
     }
 
     public function testLoginRedirectsAdminToDashboard(): void

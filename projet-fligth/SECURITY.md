@@ -85,6 +85,7 @@ When adding pages with third-party scripts, styles, or iframes, **update CSP del
 - Password-reset requests are limited to five per IP per 15 minutes and always return the same message whether the account exists or not.
 - Email-verification tokens are random, stored hashed, expire after 30 minutes, and are invalidated after use. Verification links are written only to the development outbox at `app/log/email-verification-outbox.json`; they are not sent in production until a real mail provider is configured.
 - Email-verification resends are limited to five per IP per 15 minutes. Existing accounts are marked verified by the migration to preserve access; new registrations and requested email changes remain unverified until their link is used.
+- Sensitive actions are recorded in `AuditLog` and visible only to administrators at `/admin/journal`. Audit entries contain action and account/target IDs, timestamps, and role changes only; login e-mail addresses, IP addresses, passwords, and tokens are never copied into this journal.
 
 ---
 

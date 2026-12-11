@@ -68,6 +68,18 @@ class UtilisateurControllerTest extends TestCase
                 requested_at TEXT NOT NULL
             )'
         );
+        $this->db->exec(
+            'CREATE TABLE "AuditLog" (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                actor_user_id INTEGER,
+                subject_user_id INTEGER,
+                action TEXT NOT NULL,
+                target_type TEXT NOT NULL,
+                target_id INTEGER,
+                details TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
 
         $this->session = new Session([
             'test_mode' => true,
@@ -221,6 +233,94 @@ class UtilisateurControllerTest extends TestCase
         $this->assertStringContainsString('jane.updated@example.com', $verificationMail);
         $this->assertIsString($this->session->get('utilisateur_success'));
         $this->assertNull($this->session->get('utilisateur_warning'));
+    }
+
+    public function testRoleChangeIsRecordedWithOldAndNewRole(): void
+    {
+        $this->db->exec("
+            INSERT INTO utilisateur
+                (id, nom, prenom, email, mot_de_passe, role_id, status, email_verified_at)
+            VALUES
+                (1, 'Doe', 'Jane', 'jane@example.com', 'hash', 1, 'actif', CURRENT_TIMESTAMP),
+                (2, 'Admin', 'Alice', 'admin@example.com', 'hash', 2, 'actif', CURRENT_TIMESTAMP)
+        ");
+        $this->session->set('utilisateur', [
+            'id' => 2,
+            'nom' => 'Admin',
+            'prenom' => 'Alice',
+            'email' => 'admin@example.com',
+            'role' => 'ADMIN',
+        ]);
+
+        $app = $this->mockEngine([
+            'csrf' => 'csrf-token-test',
+            'nom' => 'Doe',
+            'prenom' => 'Jane',
+            'email' => 'jane@example.com',
+            'role' => 'ADMIN',
+            'status' => 'actif',
+            'mot_de_passe' => '',
+            'confirmation' => '',
+        ], '/utilisateurs/1/modifier');
+
+        (new UtilisateurController(
+            $app,
+            $this->db,
+            $this->session,
+            $this->emailOutbox()
+        ))->mettreAJour('1');
+
+        $entry = $this->db->query(
+            'SELECT actor_user_id, subject_user_id, action, details FROM "AuditLog"'
+        );
+        $this->assertNotFalse($entry);
+        $row = $entry->fetch(PDO::FETCH_ASSOC);
+        $this->assertIsArray($row);
+        $this->assertSame(2, (int) $row['actor_user_id']);
+        $this->assertSame(1, (int) $row['subject_user_id']);
+        $this->assertSame('role_changed', $row['action']);
+        $this->assertSame(
+            ['old_role' => 'USER', 'new_role' => 'ADMIN'],
+            json_decode((string) $row['details'], true, 512, JSON_THROW_ON_ERROR)
+        );
+    }
+
+    public function testAccountDeactivationIsRecordedAsSoftDeletion(): void
+    {
+        $this->db->exec("
+            INSERT INTO utilisateur
+                (id, nom, prenom, email, mot_de_passe, role_id, status, email_verified_at)
+            VALUES
+                (1, 'Doe', 'Jane', 'jane@example.com', 'hash', 1, 'actif', CURRENT_TIMESTAMP),
+                (2, 'Admin', 'Alice', 'admin@example.com', 'hash', 2, 'actif', CURRENT_TIMESTAMP)
+        ");
+        $this->session->set('utilisateur', [
+            'id' => 2,
+            'role' => 'ADMIN',
+        ]);
+        $app = $this->mockEngine(
+            ['csrf' => 'csrf-token-test'],
+            '/utilisateurs'
+        );
+
+        (new UtilisateurController(
+            $app,
+            $this->db,
+            $this->session,
+            $this->emailOutbox()
+        ))->desactiver('1');
+
+        $entry = $this->db->query(
+            'SELECT actor_user_id, subject_user_id, action, target_type
+             FROM "AuditLog"'
+        );
+        $this->assertNotFalse($entry);
+        $row = $entry->fetch(PDO::FETCH_ASSOC);
+        $this->assertIsArray($row);
+        $this->assertSame(2, (int) $row['actor_user_id']);
+        $this->assertSame(1, (int) $row['subject_user_id']);
+        $this->assertSame('soft_delete', $row['action']);
+        $this->assertSame('user', $row['target_type']);
     }
 
     public function testModifierRendersNonceProtectedConfirmationPrompt(): void

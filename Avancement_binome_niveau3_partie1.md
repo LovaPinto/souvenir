@@ -36,9 +36,9 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Mot de passe oublié | À faire | … |
+| 1 | Mot de passe oublié | Terminé | 2026-12-11 |
 | 2 | Vérification de l'adresse e-mail | Terminé | 2026-12-11 |
-| 3 | Journal des actions sensibles | À faire | … |
+| 3 | Journal des actions sensibles | Terminé | 2026-12-11 |
 | 4 | Historique des changements de statut des commandes | À faire | … |
 | 5 | Tests de sécurité de la partie 1 | À faire | … |
 | 6 | Jalon de la partie 1 | À faire | … |
@@ -49,13 +49,13 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Page de demande de réinitialisation | [x] | 2026-12-11 | À préciser |
-| Jeton aléatoire stocké avec une date d'expiration | [x] | 2026-12-11 | À préciser |
-| Lien de réinitialisation envoyé (envoi réel ou simulé) | [x] | 2026-12-11 | À préciser |
-| Page de saisie du nouveau mot de passe | [x] | 2026-12-11 | À préciser |
-| Jeton à usage unique, invalidé après emploi | [x] | 2026-12-11 | À préciser |
-| Message identique que le compte existe ou non | [x] | 2026-12-11 | À préciser |
-| Limite du nombre de demandes par adresse ou par période | [x] | 2026-12-11 | À préciser |
+| Page de demande de réinitialisation | [x] | 2026-12-11 | 4526 |
+| Jeton aléatoire stocké avec une date d'expiration | [x] | 2026-12-11 | 4526 |
+| Lien de réinitialisation envoyé (envoi réel ou simulé) | [x] | 2026-12-11 | 4526 |
+| Page de saisie du nouveau mot de passe | [x] | 2026-12-11 | 4526 |
+| Jeton à usage unique, invalidé après emploi | [x] | 2026-12-11 | 4526 |
+| Message identique que le compte existe ou non | [x] | 2026-12-11 | 4526 |
+| Limite du nombre de demandes par adresse ou par période | [x] | 2026-12-11 | 4526 |
 
 **Choix à justifier :**
 
@@ -93,19 +93,22 @@ Les anciens comptes sont considérés comme vérifiés par la migration afin de 
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table `AuditLog` ajoutée au schéma | [ ] | … | … |
-| Connexions échouées enregistrées | [ ] | … | … |
-| Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
-| Changements de rôle enregistrés | [ ] | … | … |
-| Écran `/admin/journal` réservé à l'administrateur | [ ] | … | … |
-| Liste paginée avec filtre par action, utilisateur et date | [ ] | … | … |
-| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [ ] | … | … |
+| Table `AuditLog` ajoutée au schéma | [x] | 2026-12-11 | … |
+| Connexions échouées enregistrées | [x] | 2026-12-11 | … |
+| Suppressions (logiques et définitives) enregistrées | [x] | 2026-12-11 | … |
+| Changements de rôle enregistrés | [x] | 2026-12-11 | … |
+| Écran `/admin/journal` réservé à l'administrateur | [x] | 2026-12-11 | … |
+| Liste paginée avec filtre par action, utilisateur et date | [x] | 2026-12-11 | … |
+| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [x] | 2026-12-11 | … |
 
 **Liste des actions journalisées et justification de chacune :**
 
 | Action | Raison de la journaliser |
 |---|---|
-| … | … |
+| Connexion échouée | Repérer les tentatives d'accès non abouties sans conserver l'adresse saisie, le mot de passe ou l'IP. |
+| Suppression logique d'un compte | Garder une trace de la désactivation et de l'administrateur qui l'a déclenchée. |
+| Suppression définitive d'une catégorie | Conserver une trace d'une suppression irréversible et de son auteur. |
+| Changement de rôle | Comprendre quand et par qui les privilèges d'un compte ont été modifiés. |
 
 ---
 

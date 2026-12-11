@@ -86,6 +86,17 @@ $estAdmin = \App\Utils\AuthContext::isAdmin();
             </a>
         <?php endif; ?>
 
+        <?php if ($estAdmin): ?>
+            <a href="/admin/journal"
+               class="nav-link <?= $pageActuelle === '/admin/journal'
+                   ? 'active' : '' ?>">
+
+                <span class="nav-icon">▤</span>
+                Journal des actions
+
+            </a>
+        <?php endif; ?>
+
         <!-- MES FAVORIS -->
 
         <a href="/favoris"

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\UtilisateurModel;
+use App\Model\AuditLogModel;
 use App\Model\EmailVerificationModel;
 use App\Utils\DevelopmentEmailOutbox;
 use flight\database\SimplePdo;
@@ -27,6 +28,12 @@ class UtilisateurController
     /** @var EmailVerificationModel */
     private $emailVerificationModel;
 
+    /** @var AuditLogModel */
+    private $auditLog;
+
+    /** @var SimplePdo */
+    private $db;
+
     /** @var DevelopmentEmailOutbox */
     private $emailOutbox;
 
@@ -39,7 +46,9 @@ class UtilisateurController
     {
         $this->app = $app;
         $this->session = $session;
+        $this->db = $db;
         $this->utilisateurModel = new UtilisateurModel($db);
+        $this->auditLog = new AuditLogModel($db);
         $this->emailVerificationModel = new EmailVerificationModel($db);
         $this->emailOutbox = $emailOutbox;
     }
@@ -256,23 +265,48 @@ class UtilisateurController
 
         if ($erreur === '') {
             $emailExistant = (string) ($existant['email'] ?? '');
+            $roleExistant = strtoupper((string) ($existant['role'] ?? 'USER'));
             $changementEmail = $email !== $emailExistant;
+            $changementRole = $role !== $roleExistant;
             if ($changementEmail) {
                 $this->emailOutbox->assertAvailable();
             }
 
             $hash = ($password !== '') ? password_hash($password, PASSWORD_DEFAULT) : null;
-            $modifie = $this->utilisateurModel->mettreAJour(
-                $id,
-                $nom,
-                $prenom,
-                $role,
-                $status,
-                $hash
-            );
+            $this->db->beginTransaction();
+            try {
+                $modifie = $this->utilisateurModel->mettreAJour(
+                    $id,
+                    $nom,
+                    $prenom,
+                    $role,
+                    $status,
+                    $hash
+                );
+
+                if ($changementEmail) {
+                    $this->utilisateurModel->setPendingEmail($id, $email);
+                }
+
+                if ($changementRole && $modifie) {
+                    $this->auditLog->recordRoleChange(
+                        $utilisateurConnecteId,
+                        $id,
+                        $roleExistant,
+                        $role
+                    );
+                }
+
+                $this->db->commit();
+            } catch (\Throwable $error) {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+
+                throw $error;
+            }
 
             if ($changementEmail) {
-                $this->utilisateurModel->setPendingEmail($id, $email);
                 $this->envoyerLienVerification($id, $email);
                 $modifie = true;
             }
@@ -326,7 +360,25 @@ class UtilisateurController
             return;
         }
 
-        $ok = $this->utilisateurModel->desactiver($id);
+        $this->db->beginTransaction();
+        try {
+            $ok = $this->utilisateurModel->desactiver($id);
+            if ($ok) {
+                $this->auditLog->recordSoftDeletion(
+                    $utilisateurConnecteId,
+                    'user',
+                    $id,
+                    $id
+                );
+            }
+            $this->db->commit();
+        } catch (\Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $error;
+        }
 
         if ($ok) {
             $this->session->set('utilisateur_success', 'Utilisateur dÃ©sactivÃ© avec succÃ¨s.');

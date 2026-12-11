@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Categorie;
+use App\Model\AuditLogModel;
 use flight\Engine;
 use flight\Session;
 use PDO;
@@ -13,6 +14,8 @@ use PDOException;
 class CategorieController
 {
     private Categorie $model;
+    private AuditLogModel $auditLog;
+    private PDO $db;
     private Session $session;
     private Engine $app;
 
@@ -49,7 +52,9 @@ class CategorieController
 
         $db->exec('PRAGMA foreign_keys = ON');
 
+        $this->db = $db;
         $this->model = new Categorie($db);
+        $this->auditLog = new AuditLogModel($db);
     }
 
     // ==========================================
@@ -367,20 +372,32 @@ class CategorieController
         $erreur = '';
 
         try {
-
+            $this->db->beginTransaction();
             $resultat = $this->model->supprimer(
                 (int) $id
             );
 
             if ($resultat) {
-
+                $sessionUser = $this->session->get('utilisateur');
+                $actorUserId = is_array($sessionUser)
+                    ? (int) ($sessionUser['id'] ?? 0)
+                    : 0;
+                $this->auditLog->recordPermanentDeletion(
+                    $actorUserId > 0 ? $actorUserId : null,
+                    'category',
+                    (int) $id
+                );
+                $this->db->commit();
                 $this->redirection('suppression');
             }
 
+            $this->db->rollBack();
             $erreur = 'Cette catégorie contient encore des souvenirs ou ne peut plus être supprimée.';
 
         } catch (PDOException $e) {
-
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             $erreur = 'Impossible de supprimer cette catégorie.';
         }
 
