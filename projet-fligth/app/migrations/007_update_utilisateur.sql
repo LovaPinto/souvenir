@@ -1,0 +1,2 @@
+ALTER TABLE utilisateur
+ADD COLUMN email_verified_at DATETIME DEFAULT NULL;

@@ -27,19 +27,19 @@
 | 2 | Environnement installé | À faire | Terminé |
 | 3 | Premier « Hello » avec Flight | À faire | Terminé |
 | 4 | Cahier des charges lu et note de recherche commencée | À faire | En cours |
-| 5 | Modèle de données et base SQLite | À faire | … |
-| 6 | Première entité de bout en bout (clients) | À faire | … |
-| 7 | Authentification et rôles | À faire | … |
-| 8 | Maquettes et retours visuels | À faire | … |
+| 5 | Modèle de données et base SQLite | À faire | En cours |
+| 6 | Première entité de bout en bout (clients) | À faire | Terminé |
+| 7 | Authentification et rôles | À faire | En cours |
+| 8 | Maquettes et retours visuels | À faire | En cours |
 | 9 | Jalon de fin de séance | À faire | … |
 
 ---
 
 ## Étape 1 : Organisation du binôme
 
-- [ ] Contexte et nom du projet choisis
-- [ ] Dépôt Git partagé créé, les deux membres y ont accès
-- [ ] `.gitignore` en place (au minimum `vendor/`)
+- [*] Contexte et nom du projet choisis
+- [*] Dépôt Git partagé créé, les deux membres y ont accès
+- [*] `.gitignore` en place (au minimum `vendor/`)
 - [ ] Règles de travail écrites (branches, messages de commit)
 
 **Répartition du travail pour cette étape :** …
@@ -50,10 +50,10 @@
 
 ## Étape 2 : Environnement
 
-- [ ] PHP installé (version : …)
-- [ ] Composer installé (version : …)
-- [ ] Extension `pdo_sqlite` présente (vérifiée avec `php -m`)
-- [ ] Environnement identique ou comparable chez les deux membres
+- [*] PHP installé (version : …)
+- [*] Composer installé (version : …)
+- [*] Extension `pdo_sqlite` présente (vérifiée avec `php -m`)
+- [*] Environnement identique ou comparable chez les deux membres
 
 **Difficultés rencontrées et solutions trouvées :** …
 
@@ -61,10 +61,10 @@
 
 ## Étape 3 : Premier « Hello » avec Flight
 
-- [ ] FlightPHP installé
-- [ ] Une première route répond dans le navigateur
-- [ ] Choix de départ : minimal / squelette (barrer la mention inutile)
-- [ ] Le rôle de chaque dossier ou fichier principal est compris
+- [*] FlightPHP installé
+- [*] Une première route répond dans le navigateur
+- [*] Choix de départ : minimal / squelette (barrer la mention inutile)
+- [*] Le rôle de chaque dossier ou fichier principal est compris
 
 **Explication, en 3 lignes, du chemin parcouru par une requête (navigateur, route, réponse) :**
 
@@ -94,12 +94,12 @@
 
 ## Étape 5 : Modèle de données et base SQLite
 
-- [ ] Attributs, types, clés et contraintes définis pour chaque entité
-- [ ] Schéma du modèle dessiné (image ou fichier ajouté au dépôt)
-- [ ] Fichier `schema.sql` écrit
+- [*] Attributs, types, clés et contraintes définis pour chaque entité
+- [*] Schéma du modèle dessiné (image ou fichier ajouté au dépôt)
+- [*] Fichier `schema.sql` écrit
 - [ ] Fichier `seed.sql` avec des données de démonstration
-- [ ] Base SQLite créée à partir des scripts
-- [ ] Connexion PDO fonctionnelle
+- [*] Base SQLite créée à partir des scripts
+- [*] Connexion PDO fonctionnelle
 
 **Entités retenues et choix importants (clés, contraintes, suppression logique ou non) :**
 
@@ -113,13 +113,13 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Liste | [ ] | … | … |
-| Pagination | [ ] | … | … |
+| Liste | [ ] | 4139 | … |
+| Pagination | [ ] | 4139 | … |
 | Détail | [ ] | … | … |
 | Page 404 pour un identifiant inexistant | [ ] | … | … |
-| Formulaire de création avec validation côté serveur | [ ] | … | … |
-| Modification | [ ] | … | … |
-| Suppression avec confirmation | [ ] | … | … |
+| Formulaire de création avec validation côté serveur | [ ] | 4526 | … |
+| Modification | [ ] | 4139 | … |
+| Suppression avec confirmation | [ ] | 4139 | … |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
@@ -131,11 +131,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Inscription | [ ] | … | … |
-| Connexion avec mot de passe haché | [ ] | … | … |
-| Déconnexion | [ ] | … | … |
-| Protection des pages selon le rôle | [ ] | … | … |
-| Contrôle des droits sur chaque route | [ ] | … | … |
+| Inscription | [ ] | 4526 | … |
+| Connexion avec mot de passe haché | [ ] | 4526 | … |
+| Déconnexion | [ ] | 4526 | … |
+| Protection des pages selon le rôle | [ ] | 4526 | … |
+| Contrôle des droits sur chaque route | [ ] | 4526 | … |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
@@ -145,10 +145,10 @@
 
 ## Étape 8 : Maquettes et retours visuels
 
-- [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
-- [ ] Messages de succès et d'erreur présents
-- [ ] État « liste vide » présent
-- [ ] Indicateur de chargement ou retour après une action
+- [*] Croquis ou maquettes des écrans principaux ajoutés au dépôt
+- [*] Messages de succès et d'erreur présents
+- [*] État « liste vide » présent
+- [*] Indicateur de chargement ou retour après une action
 
 **Décisions de design prises (couleurs, polices, composants) :** …
 
@@ -156,9 +156,9 @@
 
 ## Étape 9 : Jalon de fin de séance
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
+- [*] Dépôt Git propre, avec un historique de commits lisible
 - [ ] `README` expliquant comment installer et lancer le projet
-- [ ] Base SQLite créée par script
+- [*] Base SQLite créée par script
 - [ ] Liste des clients affichée depuis la base
 
 **Adresse du dernier commit : …**
@@ -179,17 +179,17 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 | … |
-| Membre 2 | … |
+| Membre 1 | Lovapinto |
+| Membre 2 | Tsiky2006 |
 
 ---
 
 ## Bilan du binôme
 
-**Points réussis :** …
+**Points réussis :** metrise le sqlite et certain sql
 
-**Difficultés principales du projet :** …
+**Difficultés principales du projet :** 
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** chaque route est relier a une fonction , donnees envoyees
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** securisation routes avec role d un utilisateur

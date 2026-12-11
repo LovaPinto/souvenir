@@ -1,0 +1,2 @@
+﻿ALTER TABLE utilisateur
+ADD COLUMN status TEXT NOT NULL DEFAULT 'actif';

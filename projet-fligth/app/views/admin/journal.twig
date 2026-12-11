@@ -1,0 +1,213 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ title }} - My Memories{% endblock %}
+
+{% block head %}
+    <style nonce="{{ csp_nonce }}">
+        main {
+            max-width: 1200px;
+        }
+
+        .audit-heading {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .audit-filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            align-items: end;
+        }
+
+        .audit-filters label {
+            display: block;
+            margin-bottom: .35rem;
+            color: var(--muted);
+            font-size: .9rem;
+        }
+
+        .audit-filters select,
+        .audit-filters input,
+        .audit-filters button {
+            width: 100%;
+            min-height: 2.5rem;
+            padding: .5rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: #0b1018;
+            color: var(--text);
+        }
+
+        .audit-filters button {
+            background: var(--accent);
+            border-color: var(--accent);
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .audit-table-wrapper {
+            overflow-x: auto;
+        }
+
+        .audit-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 760px;
+        }
+
+        .audit-table th,
+        .audit-table td {
+            padding: .75rem;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .audit-table th {
+            color: var(--muted);
+            font-size: .85rem;
+        }
+
+        .audit-error {
+            color: #fecaca;
+            background: #451a1a;
+            border: 1px solid #7f1d1d;
+        }
+
+        .audit-pagination {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .audit-nav {
+            display: flex;
+            gap: 1rem;
+        }
+
+        @media (max-width: 600px) {
+            .audit-heading {
+                display: block;
+            }
+
+            .audit-nav {
+                flex-wrap: wrap;
+                margin-top: .5rem;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block header %}
+    <header>
+        <div class="brand">My Memories · Administration</div>
+        <nav>
+            <a href="{{ base_url }}dashboard">Tableau de bord</a>
+            <a href="{{ base_url }}utilisateurs">Utilisateurs</a>
+            <a href="{{ base_url }}admin/journal">Journal</a>
+        </nav>
+    </header>
+{% endblock %}
+
+{% block body %}
+    <section class="card audit-heading">
+        <div>
+            <h1>Journal des actions sensibles</h1>
+            <p class="muted">Les identifiants, rôles et dates sont conservés sans mots de passe, jetons, e-mails ni adresses IP.</p>
+        </div>
+        <a href="{{ base_url }}dashboard">Retour au tableau de bord</a>
+    </section>
+
+    {% for error in errors %}
+        <section class="card audit-error" role="alert">{{ error }}</section>
+    {% endfor %}
+
+    <section class="card">
+        <form class="audit-filters" method="GET" action="{{ base_url }}admin/journal">
+            <div>
+                <label for="action">Action</label>
+                <select id="action" name="action">
+                    <option value="">Toutes les actions</option>
+                    {% for key, label in actions %}
+                        <option value="{{ key }}" {{ filters.action == key ? 'selected' : '' }}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="user_id">Utilisateur</label>
+                <select id="user_id" name="user_id">
+                    <option value="">Tous les utilisateurs</option>
+                    {% for user in users %}
+                        <option value="{{ user.id }}" {{ filters.user_id == user.id ? 'selected' : '' }}>
+                            {{ user.prenom }} {{ user.nom }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="date_from">Du</label>
+                <input id="date_from" type="date" name="date_from" value="{{ filters.date_from }}">
+            </div>
+            <div>
+                <label for="date_to">Au</label>
+                <input id="date_to" type="date" name="date_to" value="{{ filters.date_to }}">
+            </div>
+            <div>
+                <button type="submit">Filtrer</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="card">
+        <p class="muted">{{ total }} action(s) trouvée(s)</p>
+        <div class="audit-table-wrapper">
+            <table class="audit-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Action</th>
+                        <th>Déclenchée par</th>
+                        <th>Cible</th>
+                        <th>Détail</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in entries %}
+                        <tr>
+                            <td>{{ entry.created_at }}</td>
+                            <td>{{ entry.action_label }}</td>
+                            <td>{{ entry.actor_label }}</td>
+                            <td>{{ entry.target_label }}</td>
+                            <td>{{ entry.details_summary }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="5">Aucune action ne correspond à ces filtres.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_count > 1 %}
+            <div class="audit-pagination">
+                {% if page > 1 %}
+                    <a href="{{ base_url }}admin/journal?{{ filter_query }}{% if filter_query %}&{% endif %}page={{ page - 1 }}">Précédent</a>
+                {% else %}
+                    <span></span>
+                {% endif %}
+                <span>Page {{ page }} sur {{ page_count }}</span>
+                {% if page < page_count %}
+                    <a href="{{ base_url }}admin/journal?{{ filter_query }}{% if filter_query %}&{% endif %}page={{ page + 1 }}">Suivant</a>
+                {% else %}
+                    <span></span>
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

@@ -130,6 +130,110 @@ class MigrateCommandTest extends TestCase
         $this->assertCount(2, $names);
     }
 
+    public function testPasswordResetMigrationCreatesRequiredTables(): void
+    {
+        $projectRoot = dirname(__DIR__, 2);
+        $migrationPath = $projectRoot . '/migrations/20261211000001_create_password_reset.sql';
+        $sql = file_get_contents($migrationPath);
+
+        $this->assertNotFalse($sql);
+
+        $db = new SimplePdo('sqlite::memory:');
+        $db->exec(
+            'CREATE TABLE utilisateur (
+                id INTEGER PRIMARY KEY,
+                email TEXT NOT NULL,
+                mot_de_passe TEXT NOT NULL,
+                status TEXT NOT NULL
+            )'
+        );
+
+        foreach ($this->splitSql((string) $sql) as $statement) {
+            $db->exec($statement);
+        }
+
+        $tables = $db->fetchAll(
+            "SELECT name FROM sqlite_master
+             WHERE type = 'table'
+               AND name IN ('password_reset_tokens', 'password_reset_rate_limits')"
+        );
+        $this->assertCount(2, $tables);
+    }
+
+    public function testEmailVerificationMigrationPreservesExistingAccountsAndCreatesTables(): void
+    {
+        $projectRoot = dirname(__DIR__, 2);
+        $migrationPath = $projectRoot . '/migrations/20261211000002_create_email_verification.sql';
+        $sql = file_get_contents($migrationPath);
+
+        $this->assertNotFalse($sql);
+
+        $db = new SimplePdo('sqlite::memory:');
+        $db->exec(
+            'CREATE TABLE utilisateur (
+                id INTEGER PRIMARY KEY,
+                email TEXT NOT NULL,
+                email_verified_at TEXT
+            )'
+        );
+        $db->exec(
+            "INSERT INTO utilisateur (id, email)
+             VALUES (1, 'existing@example.com')"
+        );
+
+        foreach ($this->splitSql((string) $sql) as $statement) {
+            $db->exec($statement);
+        }
+
+        $verifiedAt = $db->fetchField(
+            'SELECT email_verified_at FROM utilisateur WHERE id = 1'
+        );
+        $this->assertNotNull($verifiedAt);
+
+        $tables = $db->fetchAll(
+            "SELECT name FROM sqlite_master
+             WHERE type = 'table'
+               AND name IN (
+                    'email_change_requests',
+                    'email_verification_tokens',
+                    'email_verification_rate_limits'
+               )"
+        );
+        $this->assertCount(3, $tables);
+    }
+
+    public function testAuditLogMigrationCreatesIndexedTable(): void
+    {
+        $projectRoot = dirname(__DIR__, 2);
+        $migrationPath = $projectRoot . '/migrations/20261211000003_create_audit_log.sql';
+        $sql = file_get_contents($migrationPath);
+
+        $this->assertNotFalse($sql);
+
+        $db = new SimplePdo('sqlite::memory:');
+        $db->exec(
+            'CREATE TABLE utilisateur (
+                id INTEGER PRIMARY KEY,
+                email TEXT NOT NULL
+            )'
+        );
+
+        foreach ($this->splitSql((string) $sql) as $statement) {
+            $db->exec($statement);
+        }
+
+        $table = $db->fetchField(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'AuditLog'"
+        );
+        $this->assertSame('AuditLog', $table);
+
+        $indexes = $db->fetchAll(
+            "SELECT name FROM sqlite_master
+             WHERE type = 'index' AND name LIKE 'idx_audit_log_%'"
+        );
+        $this->assertCount(4, $indexes);
+    }
+
 
     public function testSplitSqlPreservesUtf8Characters(): void
     {

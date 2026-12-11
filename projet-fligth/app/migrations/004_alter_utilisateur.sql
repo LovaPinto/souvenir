@@ -1,0 +1,2 @@
+ALTER TABLE utilisateur
+ADD COLUMN role_id INTEGER REFERENCES role(id);

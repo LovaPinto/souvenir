@@ -14,6 +14,7 @@
  * the raw array and no $app. Skip full wiring in that CLI context.
  */
 
+use App\Utils\AuthContext;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use Dice\Dice;
@@ -92,6 +93,15 @@ $app->map('render', function (string $template, array $data = []) use ($app, $tw
     $app->response()->write($twig->render($template, $data));
 });
 
+// Custom 404 page (used for unmatched routes and controller-level 404s)
+$app->map('notFound', function () use ($app) {
+    $app->response()->clearBody()->status(404);
+    $app->render('errors/404', [
+        'title' => 'Page introuvable',
+    ]);
+    $app->response()->send();
+});
+
 // ---------------------------------------------------------------------------
 // Session (flightphp/session)
 // ---------------------------------------------------------------------------
@@ -108,6 +118,9 @@ if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
+
+// Expose la session aux vues PHP (layouts) pour connaître l'utilisateur courant.
+AuthContext::setSession($session);
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
