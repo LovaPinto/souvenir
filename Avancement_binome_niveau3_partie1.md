@@ -93,13 +93,13 @@ Les anciens comptes sont considérés comme vérifiés par la migration afin de 
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table `AuditLog` ajoutée au schéma | [x] | 2026-12-11 | … |
-| Connexions échouées enregistrées | [x] | 2026-12-11 | … |
-| Suppressions (logiques et définitives) enregistrées | [x] | 2026-12-11 | … |
-| Changements de rôle enregistrés | [x] | 2026-12-11 | … |
-| Écran `/admin/journal` réservé à l'administrateur | [x] | 2026-12-11 | … |
-| Liste paginée avec filtre par action, utilisateur et date | [x] | 2026-12-11 | … |
-| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [x] | 2026-12-11 | … |
+| Table `AuditLog` ajoutée au schéma | [x] | 2026-12-11 | 4526 |
+| Connexions échouées enregistrées | [x] | 2026-12-11 | 4526 |
+| Suppressions (logiques et définitives) enregistrées | [x] | 2026-12-11 | 4526 |
+| Changements de rôle enregistrés | [x] | 2026-12-11 | 4526 |
+| Écran `/admin/journal` réservé à l'administrateur | [x] | 2026-12-11 | 4526 |
+| Liste paginée avec filtre par action, utilisateur et date | [x] | 2026-12-11 | 4526 |
+| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [x] | 2026-12-11 | 4526 |
 
 **Liste des actions journalisées et justification de chacune :**
 
