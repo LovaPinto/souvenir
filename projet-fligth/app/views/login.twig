@@ -126,6 +126,10 @@
             margin-bottom: 20px;
             font-size: 13px;
         }
+
+        .verification-form {
+            margin-top: 18px;
+        }
     </style>
 </head>
 
@@ -148,6 +152,23 @@
         <div class="success">
             {{ success }}
         </div>
+    {% endif %}
+
+    {% if verification_needed %}
+        <form class="verification-form" action="{{ base_url }}email-verification/renvoyer" method="POST">
+            <input type="hidden" name="csrf" value="{{ verification_csrf }}">
+            <div class="form-group">
+                <label for="verification-email">Renvoyer le lien de vérification</label>
+                <input
+                    type="email"
+                    id="verification-email"
+                    name="email"
+                    autocomplete="email"
+                    required
+                >
+            </div>
+            <button type="submit">Renvoyer le lien</button>
+        </form>
     {% endif %}
 
     <form action="{{ base_url }}login/traitement" method="POST">

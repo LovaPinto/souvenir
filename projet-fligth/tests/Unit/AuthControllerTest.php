@@ -6,7 +6,7 @@ namespace Tests\Unit;
 
 use App\Controller\AuthController;
 use App\Utils\Config;
-use App\Utils\PasswordResetOutbox;
+use App\Utils\DevelopmentEmailOutbox;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -14,9 +14,9 @@ use PHPUnit\Framework\TestCase;
 
 class AuthControllerTest extends TestCase
 {
-    private function passwordResetOutbox(): PasswordResetOutbox
+    private function emailOutbox(): DevelopmentEmailOutbox
     {
-        return new PasswordResetOutbox(new Config([
+        return new DevelopmentEmailOutbox(new Config([
             'app' => ['env' => 'development'],
         ]));
     }
@@ -36,7 +36,8 @@ class AuthControllerTest extends TestCase
                 $this->callback(static function (array $data): bool {
                     return array_key_exists('title', $data)
                         && array_key_exists('error', $data)
-                        && array_key_exists('success', $data);
+                        && array_key_exists('success', $data)
+                        && array_key_exists('verification_csrf', $data);
                 })
             );
 
@@ -45,15 +46,20 @@ class AuthControllerTest extends TestCase
             ->getMock();
 
         $session->method('get')->willReturn(null);
-        $session->expects($this->exactly(2))
+        $session->expects($this->exactly(4))
             ->method('delete')
-            ->withConsecutive(['login_error'], ['password_reset_success']);
+            ->withConsecutive(
+                ['login_error'],
+                ['password_reset_success'],
+                ['email_verification_message'],
+                ['email_verification_needed']
+            );
 
         $db = $this->getMockBuilder(SimplePdo::class)
             ->disableOriginalConstructor()
             ->getMock();
 
-        $controller = new AuthController($app, $db, $session, $this->passwordResetOutbox());
+        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
         $controller->showLogin();
     }
 
@@ -70,7 +76,8 @@ class AuthControllerTest extends TestCase
                 'register',
                 $this->callback(static function (array $data): bool {
                     return array_key_exists('title', $data)
-                        && array_key_exists('error', $data);
+                        && array_key_exists('error', $data)
+                        && array_key_exists('csrf', $data);
                 })
             );
 
@@ -87,7 +94,7 @@ class AuthControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
 
-        $controller = new AuthController($app, $db, $session, $this->passwordResetOutbox());
+        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
         $controller->showRegister();
     }
 
@@ -105,6 +112,7 @@ class AuthControllerTest extends TestCase
                     'email' => 'john@example.com',
                     'mot_de_passe' => 'password123',
                     'confirmation' => 'different123',
+                    'csrf' => 'csrf-token',
                 ]);
             }
         };
@@ -124,6 +132,9 @@ class AuthControllerTest extends TestCase
         $session = $this->getMockBuilder(Session::class)
             ->disableOriginalConstructor()
             ->getMock();
+        $session->method('get')->willReturnCallback(static function (string $key) {
+            return $key === 'email_verification_csrf' ? 'csrf-token' : null;
+        });
 
         $session->expects($this->once())
             ->method('set')
@@ -133,7 +144,7 @@ class AuthControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
 
-        $controller = new AuthController($app, $db, $session, $this->passwordResetOutbox());
+        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
         $controller->register();
     }
 
@@ -150,13 +161,15 @@ class AuthControllerTest extends TestCase
                 email TEXT,
                 mot_de_passe TEXT,
                 role_id INTEGER,
-                status TEXT NOT NULL DEFAULT \'actif\'
+                status TEXT NOT NULL DEFAULT \'actif\',
+                email_verified_at TEXT
             )'
         );
         $hash = password_hash('password123', PASSWORD_DEFAULT);
         $insert = $db->prepare(
-            'INSERT INTO utilisateur (nom, prenom, email, mot_de_passe, role_id)
-             VALUES (?, ?, ?, ?, ?)'
+            'INSERT INTO utilisateur
+                (nom, prenom, email, mot_de_passe, role_id, email_verified_at)
+             VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)'
         );
         $insert->execute(['Doe', 'John', 'john@example.com', $hash, 1]);
         $db->exec(
@@ -216,7 +229,83 @@ class AuthControllerTest extends TestCase
             ->method('redirect')
             ->with('/souvenirs');
 
-        $controller = new AuthController($app, $db, $session, $this->passwordResetOutbox());
+        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
+        $controller->login();
+    }
+
+    public function testLoginRequiresVerifiedEmailBeforeCreatingASession(): void
+    {
+        $db = new SimplePdo('sqlite::memory:');
+        $db->exec('CREATE TABLE role (id INTEGER PRIMARY KEY, nom TEXT)');
+        $db->exec("INSERT INTO role (id, nom) VALUES (1, 'USER')");
+        $db->exec(
+            'CREATE TABLE utilisateur (
+                id INTEGER PRIMARY KEY,
+                nom TEXT,
+                prenom TEXT,
+                email TEXT,
+                mot_de_passe TEXT,
+                role_id INTEGER,
+                status TEXT NOT NULL DEFAULT \'actif\',
+                email_verified_at TEXT
+            )'
+        );
+        $hash = password_hash('password123', PASSWORD_DEFAULT);
+        $insert = $db->prepare(
+            'INSERT INTO utilisateur (nom, prenom, email, mot_de_passe, role_id)
+             VALUES (?, ?, ?, ?, ?)'
+        );
+        $insert->execute(['Doe', 'John', 'unverified@example.com', $hash, 1]);
+        $db->exec(
+            'CREATE TABLE login_tentatives (
+                email TEXT,
+                adresse_ip TEXT,
+                succes INTEGER,
+                date_tentative TEXT
+            )'
+        );
+
+        $request = new class {
+            /** @var \ArrayObject<string, string> */
+            public $data;
+
+            /** @var string */
+            public $ip = '127.0.0.1';
+
+            public function __construct()
+            {
+                $this->data = new \ArrayObject([
+                    'email' => 'unverified@example.com',
+                    'mot_de_passe' => 'password123',
+                ]);
+            }
+        };
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['redirect', 'request'])
+            ->onlyMethods(['get'])
+            ->getMock();
+        $app->method('request')->willReturn($request);
+        $app->method('get')->willReturn('/');
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/login');
+
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+        $session->expects($this->never())
+            ->method('regenerate')
+            ->with(true);
+        $session->expects($this->exactly(2))
+            ->method('set')
+            ->withConsecutive(
+                ['login_error', 'Veuillez vérifier votre adresse e-mail avant de vous connecter.'],
+                ['email_verification_needed', true]
+            );
+
+        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
         $controller->login();
     }
 
@@ -233,13 +322,15 @@ class AuthControllerTest extends TestCase
                 email TEXT,
                 mot_de_passe TEXT,
                 role_id INTEGER,
-                status TEXT NOT NULL DEFAULT \'actif\'
+                status TEXT NOT NULL DEFAULT \'actif\',
+                email_verified_at TEXT
             )'
         );
         $hash = password_hash('password123', PASSWORD_DEFAULT);
         $insert = $db->prepare(
-            'INSERT INTO utilisateur (nom, prenom, email, mot_de_passe, role_id)
-             VALUES (?, ?, ?, ?, ?)'
+            'INSERT INTO utilisateur
+                (nom, prenom, email, mot_de_passe, role_id, email_verified_at)
+             VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)'
         );
         $insert->execute(['Doe', 'Jane', 'admin@example.com', $hash, 2]);
         $db->exec(
@@ -284,7 +375,7 @@ class AuthControllerTest extends TestCase
             ->method('redirect')
             ->with('/dashboard');
 
-        $controller = new AuthController($app, $db, $session, $this->passwordResetOutbox());
+        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
         $controller->login();
     }
 }

@@ -31,7 +31,8 @@ class UtilisateurModelTest extends TestCase
                 email TEXT,
                 mot_de_passe TEXT,
                 role_id INTEGER,
-                status TEXT NOT NULL DEFAULT \'actif\'
+                status TEXT NOT NULL DEFAULT \'actif\',
+                email_verified_at TEXT
             )'
         );
     }

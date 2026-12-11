@@ -6,7 +6,7 @@ namespace Tests\Unit;
 
 use App\Controller\AuthController;
 use App\Utils\Config;
-use App\Utils\PasswordResetOutbox;
+use App\Utils\DevelopmentEmailOutbox;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -18,9 +18,9 @@ class PasswordResetControllerTest extends TestCase
 
     private Session $session;
 
-    private string $outboxPath;
+    private string $outboxDirectory;
 
-    private PasswordResetOutbox $outbox;
+    private DevelopmentEmailOutbox $outbox;
 
     protected function setUp(): void
     {
@@ -57,18 +57,24 @@ class PasswordResetControllerTest extends TestCase
         ]);
         $this->session->set('password_reset_csrf', 'csrf-token-test');
 
-        $this->outboxPath = sys_get_temp_dir()
-            . DIRECTORY_SEPARATOR . 'password_reset_message_' . bin2hex(random_bytes(8)) . '.json';
-        $this->outbox = new PasswordResetOutbox(
+        $this->outboxDirectory = sys_get_temp_dir()
+            . DIRECTORY_SEPARATOR . 'password_reset_message_' . bin2hex(random_bytes(8));
+        mkdir($this->outboxDirectory, 0775, true);
+        $this->outbox = new DevelopmentEmailOutbox(
             new Config(['app' => ['env' => 'development']]),
-            $this->outboxPath
+            $this->outboxDirectory
         );
     }
 
     protected function tearDown(): void
     {
-        if (is_file($this->outboxPath)) {
-            unlink($this->outboxPath);
+        $outboxPath = $this->outboxDirectory
+            . DIRECTORY_SEPARATOR . 'password-reset-outbox.json';
+        if (is_file($outboxPath)) {
+            unlink($outboxPath);
+        }
+        if (is_dir($this->outboxDirectory)) {
+            rmdir($this->outboxDirectory);
         }
     }
 
@@ -91,7 +97,9 @@ class PasswordResetControllerTest extends TestCase
         $knownController->requestPasswordReset();
         $knownMessage = $this->session->get('password_reset_message');
 
-        $mailContents = file_get_contents($this->outboxPath);
+        $mailContents = file_get_contents(
+            $this->outboxDirectory . DIRECTORY_SEPARATOR . 'password-reset-outbox.json'
+        );
         $this->assertIsString($mailContents);
         $mail = json_decode($mailContents, true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame('known@example.com', $mail['to']);

@@ -34,6 +34,7 @@ class UtilisateurModel
                 u.mot_de_passe,
                 u.role_id,
                 u.status,
+                u.email_verified_at,
                 r.nom AS role
             FROM utilisateur u
             LEFT JOIN role r ON r.id = u.role_id
@@ -210,8 +211,12 @@ class UtilisateurModel
                 u.email,
                 u.role_id,
                 u.status,
+                u.email_verified_at,
+                change_request.pending_email,
                 r.nom AS role
             FROM utilisateur u
+            LEFT JOIN email_change_requests change_request
+              ON change_request.user_id = u.id
             LEFT JOIN role r ON r.id = u.role_id
             WHERE u.id = :id
             LIMIT 1
@@ -231,8 +236,16 @@ class UtilisateurModel
     {
         $stmt = $this->db->prepare("
             SELECT COUNT(*)
-            FROM utilisateur
-            WHERE email = :email AND id <> :id
+            FROM utilisateur u
+            WHERE (
+                u.email = :email
+                OR EXISTS (
+                    SELECT 1 FROM email_change_requests change_request
+                    WHERE change_request.user_id = u.id
+                      AND change_request.pending_email = :email
+                )
+            )
+              AND u.id <> :id
         ");
 
         $stmt->execute([
@@ -250,7 +263,6 @@ class UtilisateurModel
         int $id,
         string $nom,
         string $prenom,
-        string $email,
         string $role,
         string $status,
         ?string $motDePasseHash = null
@@ -270,7 +282,6 @@ class UtilisateurModel
             SET
                 nom = :nom,
                 prenom = :prenom,
-                email = :email,
                 status = :status,
                 role_id = (SELECT id FROM role WHERE nom = :role LIMIT 1)
         ";
@@ -278,7 +289,6 @@ class UtilisateurModel
         $params = [
             ':nom' => $nom,
             ':prenom' => $prenom,
-            ':email' => $email,
             ':status' => $status,
             ':role' => $role,
             ':id' => $id,
@@ -295,6 +305,22 @@ class UtilisateurModel
         $stmt->execute($params);
 
         return $stmt->rowCount() > 0;
+    }
+
+    public function setPendingEmail(int $id, string $email): void
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO email_change_requests (user_id, pending_email, created_at)
+             VALUES (:user_id, :pending_email, :created_at)
+             ON CONFLICT(user_id) DO UPDATE SET
+                pending_email = excluded.pending_email,
+                created_at = excluded.created_at'
+        );
+        $stmt->execute([
+            ':user_id' => $id,
+            ':pending_email' => $email,
+            ':created_at' => gmdate('Y-m-d H:i:s'),
+        ]);
     }
 
     /**
@@ -320,8 +346,13 @@ class UtilisateurModel
     {
         $stmt = $this->db->prepare("
             SELECT COUNT(*)
-            FROM utilisateur
-            WHERE email = :email
+            FROM utilisateur u
+            WHERE u.email = :email
+               OR EXISTS (
+                    SELECT 1 FROM email_change_requests change_request
+                    WHERE change_request.user_id = u.id
+                      AND change_request.pending_email = :email
+               )
         ");
 
         $stmt->execute([

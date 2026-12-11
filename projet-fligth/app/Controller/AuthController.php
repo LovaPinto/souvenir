@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\LoginTentativeModel;
+use App\Model\EmailVerificationModel;
 use App\Model\PasswordResetModel;
 use App\Model\UtilisateurModel;
-use App\Utils\PasswordResetOutbox;
+use App\Utils\DevelopmentEmailOutbox;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -29,21 +30,25 @@ class AuthController
     /** @var PasswordResetModel */
     private $passwordResetModel;
 
-    /** @var PasswordResetOutbox */
-    private $passwordResetOutbox;
+    /** @var EmailVerificationModel */
+    private $emailVerificationModel;
+
+    /** @var DevelopmentEmailOutbox */
+    private $emailOutbox;
 
     public function __construct(
         Engine $app,
         SimplePdo $db,
         Session $session,
-        PasswordResetOutbox $passwordResetOutbox
+        DevelopmentEmailOutbox $emailOutbox
     ) {
         $this->app = $app;
         $this->session = $session;
         $this->utilisateurModel = new UtilisateurModel($db);
         $this->tentativeModel = new LoginTentativeModel($db);
         $this->passwordResetModel = new PasswordResetModel($db);
-        $this->passwordResetOutbox = $passwordResetOutbox;
+        $this->emailVerificationModel = new EmailVerificationModel($db);
+        $this->emailOutbox = $emailOutbox;
     }
 
     // =================================
@@ -52,19 +57,29 @@ class AuthController
 
     public function showLogin(): void
     {
+        $verificationMessage = $this->session->get('email_verification_message');
+        $success = $this->session->get('password_reset_success');
+        if (is_string($verificationMessage) && $verificationMessage !== '') {
+            $success = $verificationMessage;
+        }
+
         $this->app->render('login', [
             'title' => 'Connexion',
             'error' => $this->session->get('login_error'),
-            'success' => $this->session->get('password_reset_success'),
+            'success' => $success,
+            'verification_needed' => $this->session->get('email_verification_needed') === true,
+            'verification_csrf' => $this->emailVerificationCsrfToken(),
         ]);
 
         $this->session->delete('login_error');
         $this->session->delete('password_reset_success');
+        $this->session->delete('email_verification_message');
+        $this->session->delete('email_verification_needed');
     }
 
     public function showPasswordResetRequest(): void
     {
-        $this->passwordResetOutbox->assertAvailable();
+        $this->emailOutbox->assertAvailable();
 
         $csrf = $this->csrfToken();
         $message = $this->session->get('password_reset_message');
@@ -83,7 +98,7 @@ class AuthController
             return;
         }
 
-        $this->passwordResetOutbox->assertAvailable();
+        $this->emailOutbox->assertAvailable();
 
         $request = $this->app->request();
         $emailInput = $request->data['email'] ?? '';
@@ -112,7 +127,7 @@ class AuthController
                 $resetUrl = $this->baseUrl()
                     . 'mot-de-passe-reinitialiser?token='
                     . rawurlencode($token);
-                $this->passwordResetOutbox->deliver($email, $resetUrl, $expiresAt);
+                $this->emailOutbox->deliverPasswordReset($email, $resetUrl, $expiresAt);
             }
         }
 
@@ -125,7 +140,7 @@ class AuthController
 
     public function showPasswordResetForm(): void
     {
-        $this->passwordResetOutbox->assertAvailable();
+        $this->emailOutbox->assertAvailable();
 
         $request = $this->app->request();
         $token = $request->query['token'] ?? '';
@@ -145,7 +160,7 @@ class AuthController
             return;
         }
 
-        $this->passwordResetOutbox->assertAvailable();
+        $this->emailOutbox->assertAvailable();
 
         $request = $this->app->request();
         $token = $request->data['token'] ?? '';
@@ -220,6 +235,7 @@ class AuthController
         $this->app->render('register', [
             'title' => 'Inscription',
             'error' => $this->session->get('register_error'),
+            'csrf' => $this->emailVerificationCsrfToken(),
         ]);
 
         $this->session->delete('register_error');
@@ -231,6 +247,10 @@ class AuthController
 
     public function register(): void
     {
+        if (!$this->verifyEmailVerificationCsrf()) {
+            return;
+        }
+
         $request = $this->app->request();
 
         $nom = trim((string) ($request->data['nom'] ?? ''));
@@ -267,12 +287,19 @@ class AuthController
             return;
         }
 
+        $this->emailOutbox->assertAvailable();
+
         // Hachage du mot de passe
         $motDePasseHash = password_hash($password, PASSWORD_DEFAULT);
 
         // Création de l'utilisateur avec le rôle USER par défaut
-        $this->utilisateurModel->creer($nom, $prenom, $email, $motDePasseHash);
+        $userId = $this->utilisateurModel->creer($nom, $prenom, $email, $motDePasseHash);
+        $this->envoyerLienVerification($userId, $email);
 
+        $this->session->set(
+            'email_verification_message',
+            'Votre compte est créé. Vérifiez votre adresse e-mail avant de vous connecter.'
+        );
         $this->app->redirect($this->baseUrl() . 'login');
     }
 
@@ -324,6 +351,16 @@ class AuthController
             return;
         }
 
+        if ($utilisateur['email_verified_at'] === null) {
+            $this->session->set(
+                'login_error',
+                'Veuillez vérifier votre adresse e-mail avant de vous connecter.'
+            );
+            $this->session->set('email_verification_needed', true);
+            $this->app->redirect($loginUrl);
+            return;
+        }
+
         // Supprimer les tentatives après une connexion réussie
         $this->tentativeModel->supprimerTentatives($email, $ip);
 
@@ -346,6 +383,79 @@ class AuthController
         $destination = $role === 'ADMIN' ? 'dashboard' : 'souvenirs';
 
         $this->app->redirect($this->baseUrl() . $destination);
+    }
+
+    public function verifyEmail(): void
+    {
+        $request = $this->app->request();
+        $token = $request->query['token'] ?? '';
+        $token = is_string($token) ? $token : '';
+
+        if (preg_match('/\A[a-f0-9]{64}\z/D', $token) !== 1) {
+            $verifiedUser = null;
+        } else {
+            $verifiedUser = $this->emailVerificationModel->verifyToken(
+                hash('sha256', $token),
+                gmdate('Y-m-d H:i:s')
+            );
+        }
+
+        if ($verifiedUser === null) {
+            $this->session->set(
+                'email_verification_message',
+                'Ce lien de vérification est invalide, expiré ou déjà utilisé.'
+            );
+        } else {
+            $this->session->set(
+                'email_verification_message',
+                'Votre adresse e-mail a été vérifiée. Vous pouvez maintenant vous connecter.'
+            );
+
+            $sessionUser = $this->session->get('utilisateur');
+            if (
+                is_array($sessionUser) &&
+                (int) ($sessionUser['id'] ?? 0) === $verifiedUser['id']
+            ) {
+                $sessionUser['email'] = $verifiedUser['email'];
+                $this->session->set('utilisateur', $sessionUser);
+            }
+        }
+
+        $this->app->redirect($this->baseUrl() . 'login');
+    }
+
+    public function resendEmailVerification(): void
+    {
+        if (!$this->verifyEmailVerificationCsrf()) {
+            return;
+        }
+
+        $this->emailOutbox->assertAvailable();
+
+        $request = $this->app->request();
+        $emailInput = $request->data['email'] ?? '';
+        $email = is_string($emailInput) ? strtolower(trim($emailInput)) : '';
+        $ipInput = $request->ip ?? '';
+        $ip = is_string($ipInput) ? trim($ipInput) : '';
+        if ($ip === '') {
+            $ip = 'unknown';
+        }
+
+        if (
+            $this->emailVerificationModel->registerRequest($ip) &&
+            filter_var($email, FILTER_VALIDATE_EMAIL)
+        ) {
+            $userId = $this->emailVerificationModel->findUserIdForEmail($email);
+            if ($userId !== null) {
+                $this->envoyerLienVerification($userId, $email);
+            }
+        }
+
+        $this->session->set(
+            'email_verification_message',
+            'Si cette adresse attend une vérification, un nouveau lien a été envoyé.'
+        );
+        $this->app->redirect($this->baseUrl() . 'login');
     }
 
     // =================================
@@ -399,6 +509,55 @@ class AuthController
         }
 
         return $token;
+    }
+
+    private function emailVerificationCsrfToken(): string
+    {
+        $token = $this->session->get('email_verification_csrf');
+
+        if (!is_string($token) || $token === '') {
+            $token = bin2hex(random_bytes(32));
+            $this->session->set('email_verification_csrf', $token);
+            $this->session->commit();
+        }
+
+        return $token;
+    }
+
+    private function verifyEmailVerificationCsrf(): bool
+    {
+        $request = $this->app->request();
+        $submittedToken = $request->data['csrf'] ?? '';
+        $sessionToken = $this->session->get('email_verification_csrf');
+
+        if (
+            !is_string($submittedToken) ||
+            !is_string($sessionToken) ||
+            $sessionToken === '' ||
+            !hash_equals($sessionToken, $submittedToken)
+        ) {
+            $this->app->halt(403, 'Formulaire invalide.');
+            return false;
+        }
+
+        return true;
+    }
+
+    private function envoyerLienVerification(int $userId, string $email): void
+    {
+        $token = bin2hex(random_bytes(32));
+        $expiresAt = gmdate('Y-m-d H:i:s', time() + 1800);
+        $this->emailVerificationModel->createToken(
+            $userId,
+            $email,
+            hash('sha256', $token),
+            $expiresAt
+        );
+
+        $verificationUrl = $this->baseUrl()
+            . 'email-verifier?token='
+            . rawurlencode($token);
+        $this->emailOutbox->deliverEmailVerification($email, $verificationUrl, $expiresAt);
     }
 
     private function verifyCsrf(): bool

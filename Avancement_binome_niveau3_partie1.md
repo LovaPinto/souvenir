@@ -37,7 +37,7 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Mot de passe oublié | À faire | … |
-| 2 | Vérification de l'adresse e-mail | À faire | … |
+| 2 | Vérification de l'adresse e-mail | Terminé | 2026-12-11 |
 | 3 | Journal des actions sensibles | À faire | … |
 | 4 | Historique des changements de statut des commandes | À faire | … |
 | 5 | Tests de sécurité de la partie 1 | À faire | … |
@@ -76,16 +76,16 @@ Une nouvelle demande invalide aussi les anciens jetons encore actifs du compte.
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Champ de suivi de la vérification (par exemple `email_verified_at`) | [ ] | … | … |
-| Lien de vérification envoyé à l'inscription | [ ] | … | … |
-| Renvoi possible du lien | [ ] | … | … |
-| Accès limité tant que l'adresse n'est pas vérifiée | [ ] | … | … |
-| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [ ] | … | … |
-| Ancienne adresse conservée jusqu'à la confirmation | [ ] | … | … |
+| Champ de suivi de la vérification (par exemple `email_verified_at`) | [x] | … | … |
+| Lien de vérification envoyé à l'inscription | [x] | … | … |
+| Renvoi possible du lien | [x] | … | … |
+| Accès limité tant que l'adresse n'est pas vérifiée | [x] | … | … |
+| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [x] | … | … |
+| Ancienne adresse conservée jusqu'à la confirmation | [x] | … | … |
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :**
 
-…
+Les anciens comptes sont considérés comme vérifiés par la migration afin de préserver leur accès. Les nouveaux comptes ne peuvent pas se connecter avant d'avoir confirmé leur adresse. Lors d'un changement d'adresse, l'ancienne reste utilisée jusqu'à la confirmation de la nouvelle.
 
 ---
 

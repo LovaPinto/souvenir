@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\UtilisateurController;
+use App\Utils\Config;
+use App\Utils\DevelopmentEmailOutbox;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -16,6 +18,8 @@ class UtilisateurControllerTest extends TestCase
     private SimplePdo $db;
 
     private Session $session;
+
+    private string $outboxDirectory;
 
     protected function setUp(): void
     {
@@ -35,7 +39,33 @@ class UtilisateurControllerTest extends TestCase
                 email TEXT,
                 mot_de_passe TEXT,
                 role_id INTEGER,
-                status TEXT
+                status TEXT,
+                email_verified_at TEXT
+            )'
+        );
+        $this->db->exec(
+            'CREATE TABLE email_change_requests (
+                user_id INTEGER PRIMARY KEY,
+                pending_email TEXT NOT NULL UNIQUE,
+                created_at TEXT NOT NULL
+            )'
+        );
+        $this->db->exec(
+            'CREATE TABLE email_verification_tokens (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                email TEXT NOT NULL,
+                token_hash TEXT NOT NULL UNIQUE,
+                expires_at TEXT NOT NULL,
+                used_at TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+        $this->db->exec(
+            'CREATE TABLE email_verification_rate_limits (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                requester_ip TEXT NOT NULL,
+                requested_at TEXT NOT NULL
             )'
         );
 
@@ -44,6 +74,32 @@ class UtilisateurControllerTest extends TestCase
             'test_session_id' => bin2hex(random_bytes(8)),
         ]);
         $this->session->set('utilisateur_csrf', 'csrf-token-test');
+
+        $this->outboxDirectory = sys_get_temp_dir()
+            . DIRECTORY_SEPARATOR . 'utilisateur_outbox_' . bin2hex(random_bytes(8));
+        mkdir($this->outboxDirectory, 0775, true);
+    }
+
+    protected function tearDown(): void
+    {
+        $files = glob($this->outboxDirectory . DIRECTORY_SEPARATOR . '*');
+        if ($files !== false) {
+            foreach ($files as $file) {
+                unlink($file);
+            }
+        }
+
+        if (is_dir($this->outboxDirectory)) {
+            rmdir($this->outboxDirectory);
+        }
+    }
+
+    private function emailOutbox(): DevelopmentEmailOutbox
+    {
+        return new DevelopmentEmailOutbox(
+            new Config(['app' => ['env' => 'development']]),
+            $this->outboxDirectory
+        );
     }
 
     /**
@@ -91,7 +147,12 @@ class UtilisateurControllerTest extends TestCase
             'confirmation' => 'password123',
         ], '/utilisateurs/ajouter');
 
-        $controller = new UtilisateurController($app, $this->db, $this->session);
+        $controller = new UtilisateurController(
+            $app,
+            $this->db,
+            $this->session,
+            $this->emailOutbox()
+        );
         $controller->enregistrer();
 
         $stmt = $this->db->prepare(
@@ -106,6 +167,12 @@ class UtilisateurControllerTest extends TestCase
         $this->assertIsArray($utilisateur);
         $this->assertSame(2, (int) $utilisateur['role_id']);
         $this->assertTrue(password_verify('password123', (string) $utilisateur['mot_de_passe']));
+        $tokens = $this->db->query('SELECT COUNT(*) FROM email_verification_tokens');
+        $this->assertNotFalse($tokens);
+        $this->assertSame(1, (int) $tokens->fetchColumn());
+        $this->assertFileExists(
+            $this->outboxDirectory . DIRECTORY_SEPARATOR . 'email-verification-outbox.json'
+        );
 
         $this->assertIsString($this->session->get('utilisateur_success'));
     }
@@ -113,8 +180,9 @@ class UtilisateurControllerTest extends TestCase
     public function testMettreAJourAcceptsRouteIdAsString(): void
     {
         $this->db->exec("
-            INSERT INTO utilisateur (id, nom, prenom, email, mot_de_passe, role_id, status)
-            VALUES (1, 'Doe', 'Jane', 'jane@example.com', 'old-hash', 1, 'actif')
+            INSERT INTO utilisateur
+                (id, nom, prenom, email, mot_de_passe, role_id, status, email_verified_at)
+            VALUES (1, 'Doe', 'Jane', 'jane@example.com', 'old-hash', 1, 'actif', NULL)
         ");
 
         $app = $this->mockEngine([
@@ -128,12 +196,29 @@ class UtilisateurControllerTest extends TestCase
             'confirmation' => '',
         ], '/utilisateurs/1/modifier');
 
-        $controller = new UtilisateurController($app, $this->db, $this->session);
+        $controller = new UtilisateurController(
+            $app,
+            $this->db,
+            $this->session,
+            $this->emailOutbox()
+        );
         $controller->mettreAJour('1');
 
         $stmt = $this->db->prepare('SELECT email FROM utilisateur WHERE id = :id');
         $stmt->execute([':id' => 1]);
-        $this->assertSame('jane.updated@example.com', $stmt->fetchColumn());
+        $this->assertSame('jane@example.com', $stmt->fetchColumn());
+
+        $pending = $this->db->query(
+            'SELECT pending_email FROM email_change_requests WHERE user_id = 1'
+        );
+        $this->assertNotFalse($pending);
+        $this->assertSame('jane.updated@example.com', $pending->fetchColumn());
+
+        $verificationMail = file_get_contents(
+            $this->outboxDirectory . DIRECTORY_SEPARATOR . 'email-verification-outbox.json'
+        );
+        $this->assertIsString($verificationMail);
+        $this->assertStringContainsString('jane.updated@example.com', $verificationMail);
         $this->assertIsString($this->session->get('utilisateur_success'));
         $this->assertNull($this->session->get('utilisateur_warning'));
     }
@@ -141,8 +226,9 @@ class UtilisateurControllerTest extends TestCase
     public function testModifierRendersNonceProtectedConfirmationPrompt(): void
     {
         $this->db->exec("
-            INSERT INTO utilisateur (id, nom, prenom, email, mot_de_passe, role_id, status)
-            VALUES (1, 'Doe', 'Jane', 'jane@example.com', 'old-hash', 1, 'actif')
+            INSERT INTO utilisateur
+                (id, nom, prenom, email, mot_de_passe, role_id, status, email_verified_at)
+            VALUES (1, 'Doe', 'Jane', 'jane@example.com', 'old-hash', 1, 'actif', CURRENT_TIMESTAMP)
         ");
 
         $app = $this->getMockBuilder(Engine::class)
@@ -154,7 +240,12 @@ class UtilisateurControllerTest extends TestCase
             return $key === 'csp_nonce' ? 'test-csp-nonce' : '/';
         });
 
-        $controller = new UtilisateurController($app, $this->db, $this->session);
+        $controller = new UtilisateurController(
+            $app,
+            $this->db,
+            $this->session,
+            $this->emailOutbox()
+        );
 
         ob_start();
         try {

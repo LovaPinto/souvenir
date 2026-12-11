@@ -4,6 +4,7 @@ $valeurs = $valeurs ?? ['nom' => '', 'prenom' => '', 'email' => '', 'role' => 'U
 $erreur = $erreur ?? '';
 $succes = $succes ?? '';
 $avertissement = $avertissement ?? '';
+$pendingEmail = $pendingEmail ?? '';
 $estMoi = $estMoi ?? false;
 $id = isset($utilisateur['id']) ? (int) $utilisateur['id'] : 0;
 
@@ -33,6 +34,13 @@ require __DIR__ . '/../layouts/header.php';
     <?php if (!empty($avertissement)): ?>
         <div class="alert-warning">
             <?= htmlspecialchars($avertissement, ENT_QUOTES, 'UTF-8') ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($pendingEmail !== ''): ?>
+        <div class="alert-warning">
+            Nouvelle adresse en attente de confirmation : <?= htmlspecialchars($pendingEmail, ENT_QUOTES, 'UTF-8') ?>.
+            L'adresse actuelle restera active jusqu'à sa vérification.
         </div>
     <?php endif; ?>
 

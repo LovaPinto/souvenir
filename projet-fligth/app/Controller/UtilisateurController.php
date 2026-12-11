@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\UtilisateurModel;
+use App\Model\EmailVerificationModel;
+use App\Utils\DevelopmentEmailOutbox;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -22,11 +24,24 @@ class UtilisateurController
     /** @var UtilisateurModel */
     private $utilisateurModel;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    /** @var EmailVerificationModel */
+    private $emailVerificationModel;
+
+    /** @var DevelopmentEmailOutbox */
+    private $emailOutbox;
+
+    public function __construct(
+        Engine $app,
+        SimplePdo $db,
+        Session $session,
+        DevelopmentEmailOutbox $emailOutbox
+    )
     {
         $this->app = $app;
         $this->session = $session;
         $this->utilisateurModel = new UtilisateurModel($db);
+        $this->emailVerificationModel = new EmailVerificationModel($db);
+        $this->emailOutbox = $emailOutbox;
     }
 
     public function index(): void
@@ -139,9 +154,10 @@ class UtilisateurController
         }
 
         if ($erreur === '') {
+            $this->emailOutbox->assertAvailable();
             $motDePasseHash = password_hash($password, PASSWORD_DEFAULT);
 
-            $this->utilisateurModel->creerAvecRole(
+            $userId = $this->utilisateurModel->creerAvecRole(
                 $nom,
                 $prenom,
                 $email,
@@ -149,9 +165,10 @@ class UtilisateurController
                 'ADMIN'
             );
 
+            $this->envoyerLienVerification($userId, $email);
             $this->session->set(
                 'utilisateur_success',
-                'Le compte administrateur a ÃƒÂ©tÃƒÂ© crÃƒÂ©ÃƒÂ© avec succÃƒÂ¨s.'
+                'Le compte administrateur a été créé. Un lien de vérification a été envoyé à son adresse e-mail.'
             );
 
             $this->app->redirect($this->baseUrl() . 'utilisateurs/ajouter');
@@ -183,6 +200,7 @@ class UtilisateurController
         $erreur = $this->consommerFlash('utilisateur_error');
         $succes = $this->consommerFlash('utilisateur_success');
         $avertissement = $this->consommerFlash('utilisateur_warning');
+        $pendingEmail = (string) ($utilisateur['pending_email'] ?? '');
 
         $valeurs = [
             'nom' => (string) ($utilisateur['nom'] ?? ''),
@@ -237,19 +255,42 @@ class UtilisateurController
         }
 
         if ($erreur === '') {
-            $hash = ($password !== '') ? password_hash($password, PASSWORD_DEFAULT) : null;
-            $modifie = $this->utilisateurModel->mettreAJour($id, $nom, $prenom, $email, $role, $status, $hash);
+            $emailExistant = (string) ($existant['email'] ?? '');
+            $changementEmail = $email !== $emailExistant;
+            if ($changementEmail) {
+                $this->emailOutbox->assertAvailable();
+            }
 
-            $message = $modifie
-                ? 'Utilisateur modifiÃ© avec succÃ¨s. VÃ©rifiez les informations avant de continuer.'
-                : 'Aucune modification dÃ©tectÃ©e, mais les informations ont Ã©tÃ© vÃ©rifiÃ©es.';
+            $hash = ($password !== '') ? password_hash($password, PASSWORD_DEFAULT) : null;
+            $modifie = $this->utilisateurModel->mettreAJour(
+                $id,
+                $nom,
+                $prenom,
+                $role,
+                $status,
+                $hash
+            );
+
+            if ($changementEmail) {
+                $this->utilisateurModel->setPendingEmail($id, $email);
+                $this->envoyerLienVerification($id, $email);
+                $modifie = true;
+            }
+
+            if ($changementEmail) {
+                $message = 'Utilisateur modifié. Un lien de confirmation a été envoyé à la nouvelle adresse ; l’ancienne adresse reste active jusqu’à confirmation.';
+            } else {
+                $message = $modifie
+                    ? 'Utilisateur modifié avec succès. Vérifiez les informations avant de continuer.'
+                    : 'Aucune modification détectée, mais les informations ont été vérifiées.';
+            }
 
             if ($estMoi) {
                 $sessionUser = $this->session->get('utilisateur');
                 if (is_array($sessionUser)) {
                     $sessionUser['nom'] = $nom;
                     $sessionUser['prenom'] = $prenom;
-                    $sessionUser['email'] = $email;
+                    $sessionUser['email'] = $emailExistant;
                     $sessionUser['role'] = $role;
                     $sessionUser['status'] = $status;
                     $this->session->set('utilisateur', $sessionUser);
@@ -267,6 +308,7 @@ class UtilisateurController
         $cspNonce = (string) $this->app->get('csp_nonce');
         $succes = '';
         $avertissement = '';
+        $pendingEmail = (string) ($existant['pending_email'] ?? '');
         require __DIR__ . '/../views/utilisateurs/modifier.php';
     }
 
@@ -406,6 +448,23 @@ class UtilisateurController
     private function baseUrl(): string
     {
         return (string) $this->app->get('flight.base_url');
+    }
+
+    private function envoyerLienVerification(int $userId, string $email): void
+    {
+        $token = bin2hex(random_bytes(32));
+        $expiresAt = gmdate('Y-m-d H:i:s', time() + 1800);
+        $this->emailVerificationModel->createToken(
+            $userId,
+            $email,
+            hash('sha256', $token),
+            $expiresAt
+        );
+
+        $verificationUrl = $this->baseUrl()
+            . 'email-verifier?token='
+            . rawurlencode($token);
+        $this->emailOutbox->deliverEmailVerification($email, $verificationUrl, $expiresAt);
     }
 }
 
