@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+<<<<<<< HEAD
 use App\Model\Categorie;
 use App\Model\Souvenir;
 use flight\database\SimplePdo;
@@ -28,6 +29,10 @@ class DashboardController
         $this->db = $db;
     }
 
+=======
+class DashboardController
+{
+>>>>>>> origin/Tsiky
     public function index(): void
     {
         $utilisateur = $this->session->get('utilisateur');

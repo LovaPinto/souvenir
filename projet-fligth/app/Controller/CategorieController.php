@@ -5,46 +5,57 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\Categorie;
+<<<<<<< HEAD
 use App\Model\AuditLogModel;
 use flight\Engine;
+=======
+use flight\database\SimplePdo;
+>>>>>>> origin/Tsiky
 use flight\Session;
 use PDO;
 use PDOException;
+use RuntimeException;
 
 class CategorieController
 {
+    private PDO $db;
     private Categorie $model;
     private AuditLogModel $auditLog;
     private PDO $db;
     private Session $session;
+<<<<<<< HEAD
     private Engine $app;
+=======
+
+    private int $utilisateurId;
+>>>>>>> origin/Tsiky
 
     // ==========================================
     // CONSTRUCTEUR
     // ==========================================
 
+<<<<<<< HEAD
     public function __construct(Engine $app, Session $session)
+=======
+    public function __construct(Session $session, SimplePdo $db)
+>>>>>>> origin/Tsiky
     {
         $this->app = $app;
         $this->session = $session;
 
-        // Autoriser uniquement les tests locaux
-        if (
-            PHP_SAPI !== 'cli-server' ||
-            !in_array(
-                $_SERVER['REMOTE_ADDR'] ?? '',
-                ['127.0.0.1', '::1'],
-                true
-            )
-        ) {
-            http_response_code(403);
-            exit('Accès interdit.');
+        $utilisateur = $session->get('utilisateur');
+        $identifiant = is_array($utilisateur)
+            ? filter_var($utilisateur['id'] ?? null, FILTER_VALIDATE_INT)
+            : false;
+
+        if (!is_int($identifiant) || $identifiant < 1) {
+            throw new RuntimeException('Authentification requise.');
         }
 
-        // Connexion à SQLite3
-        $db = new PDO(
-        'sqlite:' . __DIR__ . '/../database/database.sqlite');
+        $this->utilisateurId = $identifiant;
+        $this->db = $db;
 
+<<<<<<< HEAD
         $db->setAttribute(
             PDO::ATTR_ERRMODE,
             PDO::ERRMODE_EXCEPTION
@@ -55,6 +66,9 @@ class CategorieController
         $this->db = $db;
         $this->model = new Categorie($db);
         $this->auditLog = new AuditLogModel($db);
+=======
+        $this->model = new Categorie($this->db);
+>>>>>>> origin/Tsiky
     }
 
     // ==========================================
@@ -121,15 +135,24 @@ class CategorieController
     /**
      * @return array<string, mixed>
      */
+<<<<<<< HEAD
     private function trouverCategorie(int|string $id): array
+=======
+    private function trouverCategorie(int $id): array
+>>>>>>> origin/Tsiky
     {
         $categorie = $this->model->getById((int) $id);
 
         if ($categorie === null) {
+<<<<<<< HEAD
 
             $this->app->notFound();
 
             exit;
+=======
+            http_response_code(404);
+            exit('Catégorie introuvable.');
+>>>>>>> origin/Tsiky
         }
 
         return $categorie;
@@ -143,7 +166,9 @@ class CategorieController
     {
         $nom = $_POST['nom'] ?? '';
 
-        return is_string($nom) ? trim($nom) : '';
+        return is_string($nom)
+            ? trim($nom)
+            : '';
     }
 
     // ==========================================
@@ -153,12 +178,10 @@ class CategorieController
     private function validerNom(string $nom): string
     {
         if ($nom === '') {
-
             return 'Veuillez saisir le nom de la catégorie.';
         }
 
         if (mb_strlen($nom) > 100) {
-
             return 'Le nom ne doit pas dépasser 100 caractères.';
         }
 
@@ -173,6 +196,7 @@ class CategorieController
     {
         $request = $this->app->request();
 
+<<<<<<< HEAD
         $recherche = $request->query['recherche'] ?? '';
 
         $recherche = is_string($recherche)
@@ -187,6 +211,11 @@ class CategorieController
         ) {
             $filtre = 'tous';
         }
+=======
+        $recherche = is_string($recherche)
+            ? trim($recherche)
+            : '';
+>>>>>>> origin/Tsiky
 
         $page = max(
             1,
@@ -249,9 +278,20 @@ class CategorieController
 
             try {
 
+<<<<<<< HEAD
                 $this->model->ajouter($nom);
+=======
+                $resultat = $this->model->ajouter(
+                    $nom,
+                    $this->utilisateurId
+                );
+>>>>>>> origin/Tsiky
 
-                $this->redirection('ajout');
+                if ($resultat) {
+                    $this->redirection('ajout');
+                }
+
+                $erreur = 'Impossible d’ajouter la catégorie.';
 
             } catch (PDOException $e) {
 
@@ -270,10 +310,17 @@ class CategorieController
     }
 
     // ==========================================
-    // AFFICHER LE FORMULAIRE DE MODIFICATION
+    // FORMULAIRE DE MODIFICATION
     // ==========================================
 
+<<<<<<< HEAD
     public function modifier(int|string $id): void
+=======
+    /**
+     * @param string|int $id
+     */
+    public function modifier($id): void
+>>>>>>> origin/Tsiky
     {
         $categorie = $this->trouverCategorie(
             (int) $id
@@ -292,7 +339,14 @@ class CategorieController
     // ENREGISTRER LA MODIFICATION
     // ==========================================
 
+<<<<<<< HEAD
     public function mettreAJour(int|string $id): void
+=======
+    /**
+     * @param string|int $id
+     */
+    public function mettreAJour($id): void
+>>>>>>> origin/Tsiky
     {
         $this->verifierCsrf();
 
@@ -315,8 +369,10 @@ class CategorieController
                     $nom
                 );
 
-                if ($resultat || $nom === $categorie['nom']) {
-
+                if (
+                    $resultat ||
+                    $nom === $categorie['nom']
+                ) {
                     $this->redirection('modification');
                 }
 
@@ -339,10 +395,17 @@ class CategorieController
     }
 
     // ==========================================
-    // AFFICHER LA CONFIRMATION DE SUPPRESSION
+    // CONFIRMATION DE SUPPRESSION
     // ==========================================
 
+<<<<<<< HEAD
     public function supprimer(int|string $id): void
+=======
+    /**
+     * @param string|int $id
+     */
+    public function supprimer($id): void
+>>>>>>> origin/Tsiky
     {
         $categorie = $this->trouverCategorie(
             (int) $id
@@ -359,7 +422,14 @@ class CategorieController
     // CONFIRMER LA SUPPRESSION
     // ==========================================
 
+<<<<<<< HEAD
     public function confirmerSuppression(int|string $id): void
+=======
+    /**
+     * @param string|int $id
+     */
+    public function confirmerSuppression($id): void
+>>>>>>> origin/Tsiky
     {
         $this->verifierCsrf();
 
@@ -378,6 +448,7 @@ class CategorieController
             );
 
             if ($resultat) {
+<<<<<<< HEAD
                 $sessionUser = $this->session->get('utilisateur');
                 $actorUserId = is_array($sessionUser)
                     ? (int) ($sessionUser['id'] ?? 0)
@@ -388,6 +459,8 @@ class CategorieController
                     (int) $id
                 );
                 $this->db->commit();
+=======
+>>>>>>> origin/Tsiky
                 $this->redirection('suppression');
             }
 

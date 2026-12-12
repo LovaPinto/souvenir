@@ -15,6 +15,7 @@ class Categorie
         $this->db = $db;
     }
 
+<<<<<<< HEAD
     // Afficher et rechercher les catégories (catégories globales, uniques)
     /**
      * @param string $filtre tous|avec|sans
@@ -46,9 +47,30 @@ class Categorie
         if ($limite > 0) {
             $sql .= " LIMIT :limite OFFSET :offset";
         }
+=======
+    // Afficher et rechercher les catégories
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getAll(
+    int $utilisateurId,
+    string $recherche = ''
+): array {
 
-        $stmt = $this->db->prepare($sql);
+    $sql = "SELECT
+                c.id,
+                c.nom,
+                c.date_creation,
+                COUNT(s.id) AS nombre_souvenirs
+            FROM categorie c
+>>>>>>> origin/Tsiky
 
+            LEFT JOIN souvenir s
+                ON s.categorie_id = c.id
+                AND s.utilisateur_id = c.utilisateur_id
+                AND s.deleted_at IS NULL
+
+<<<<<<< HEAD
         $stmt->bindValue(':recherche', '%' . $recherche . '%', PDO::PARAM_STR);
 
         if ($limite > 0) {
@@ -57,10 +79,24 @@ class Categorie
         }
 
         $stmt->execute();
+=======
+            WHERE c.utilisateur_id = :utilisateur_id";
+>>>>>>> origin/Tsiky
 
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $params = [
+        'utilisateur_id' => $utilisateurId
+    ];
+
+    $recherche = trim($recherche);
+
+    if ($recherche !== '') {
+
+        $sql .= " AND c.nom LIKE :recherche";
+
+        $params['recherche'] = '%' . $recherche . '%';
     }
 
+<<<<<<< HEAD
     // Compter les catégories (avec recherche et filtre optionnels)
     /**
      * @param string $filtre tous|avec|sans
@@ -75,6 +111,23 @@ class Categorie
                         AND s.deleted_at IS NULL
                     WHERE c.nom LIKE :recherche
                     GROUP BY c.id";
+=======
+    $sql .= " GROUP BY c.id, c.nom, c.date_creation
+              ORDER BY c.nom ASC";
+
+    $stmt = $this->db->prepare($sql);
+
+    $stmt->execute($params);
+
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+    // Ajouter une catégorie
+    public function ajouter(
+        string $nom,
+        int $utilisateurId
+    ): bool {
+>>>>>>> origin/Tsiky
 
         if ($filtre === 'avec') {
             $sql .= " HAVING COUNT(s.id) > 0";
@@ -82,7 +135,30 @@ class Categorie
             $sql .= " HAVING COUNT(s.id) = 0";
         }
 
+<<<<<<< HEAD
         $sql .= ") AS filtrees";
+=======
+        $stmt = $this->db->prepare($sql);
+
+        return $stmt->execute([
+            'nom' => trim($nom),
+            'utilisateur_id' => $utilisateurId
+        ]);
+    }
+
+    // Récupérer une catégorie par son ID
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function getById(
+        int $id,
+        int $utilisateurId
+    ): ?array {
+
+        $sql = "SELECT * FROM categorie
+                WHERE id = :id
+                AND utilisateur_id = :utilisateur_id";
+>>>>>>> origin/Tsiky
 
         $stmt = $this->db->prepare($sql);
 
