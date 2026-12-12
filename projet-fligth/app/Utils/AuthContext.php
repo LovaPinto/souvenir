@@ -44,6 +44,15 @@ final class AuthContext
         return $utilisateur !== null && isset($utilisateur['id']);
     }
 
+    public static function csrfToken(): string
+    {
+        if (self::$session === null) {
+            throw new \LogicException('AuthContext session has not been initialized.');
+        }
+
+        return (new CsrfToken(self::$session))->generate();
+    }
+
     public static function role(): string
     {
         $utilisateur = self::user();

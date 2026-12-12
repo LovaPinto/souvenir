@@ -77,8 +77,14 @@ require __DIR__ . '/../layouts/header.php';
         <div class="form-group">
             <label for="role">Rôle *</label>
             <select id="role" name="role" <?= $estMoi ? 'disabled' : '' ?>>
-                <option value="USER" <?= $valeurs['role'] === 'USER' ? 'selected' : '' ?>>USER</option>
-                <option value="ADMIN" <?= $valeurs['role'] === 'ADMIN' ? 'selected' : '' ?>>ADMIN</option>
+                <?php foreach ($roles as $roleDisponible): ?>
+                    <option
+                        value="<?= htmlspecialchars($roleDisponible, ENT_QUOTES, 'UTF-8') ?>"
+                        <?= $valeurs['role'] === $roleDisponible ? 'selected' : '' ?>
+                    >
+                        <?= htmlspecialchars($roleDisponible, ENT_QUOTES, 'UTF-8') ?>
+                    </option>
+                <?php endforeach; ?>
             </select>
             <?php if ($estMoi): ?>
                 <input type="hidden" name="role" value="<?= htmlspecialchars($valeurs['role'], ENT_QUOTES, 'UTF-8') ?>">

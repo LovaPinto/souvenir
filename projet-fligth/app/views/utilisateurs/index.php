@@ -5,6 +5,7 @@ $csrf = $csrf ?? '';
 $erreur = $erreur ?? '';
 $succes = $succes ?? '';
 $utilisateurs = $utilisateurs ?? [];
+$roles = $roles ?? [];
 $utilisateurConnecteId = $utilisateurConnecteId ?? 0;
 $recherche = $recherche ?? '';
 $role = $role ?? '';
@@ -62,13 +63,14 @@ $total = $total ?? count($utilisateurs);
                 Tous les rÃ´les
             </option>
 
-            <option value="ADMIN" <?= $role === 'ADMIN' ? 'selected' : '' ?>>
-                Administrateurs
-            </option>
-
-            <option value="USER" <?= $role === 'USER' ? 'selected' : '' ?>>
-                Utilisateurs
-            </option>
+            <?php foreach ($roles as $roleDisponible): ?>
+                <option
+                    value="<?= htmlspecialchars($roleDisponible, ENT_QUOTES, 'UTF-8') ?>"
+                    <?= $role === $roleDisponible ? 'selected' : '' ?>
+                >
+                    <?= htmlspecialchars($roleDisponible, ENT_QUOTES, 'UTF-8') ?>
+                </option>
+            <?php endforeach; ?>
 
         </select>
 

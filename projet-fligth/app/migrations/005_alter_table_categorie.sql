@@ -1,4 +1,4 @@
-DROP TABLE categorie;
+DROP TABLE IF EXISTS categorie;
 
 CREATE TABLE categorie (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

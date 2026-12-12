@@ -7,4 +7,5 @@ CREATE TABLE IF NOT EXISTS role (
 INSERT OR IGNORE INTO role (nom, description)
 VALUES
     ('ADMIN', 'Administrateur'),
-    ('USER', 'Utilisateur standard');
+    ('USER', 'Utilisateur standard'),
+    ('GESTIONNAIRE', 'Gestionnaire de contenu');

@@ -20,8 +20,7 @@ class SouvenirPagesTest extends TestCase
         $this->db->exec(
             'CREATE TABLE categorie (
                 id INTEGER PRIMARY KEY,
-                nom TEXT NOT NULL,
-                utilisateur_id INTEGER NOT NULL
+                nom TEXT NOT NULL UNIQUE
             )'
         );
         $this->db->exec(
@@ -46,8 +45,8 @@ class SouvenirPagesTest extends TestCase
     public function testDetailViewDisplaysEscapedSouvenirInformation(): void
     {
         $this->db->exec(
-            "INSERT INTO categorie (id, nom, utilisateur_id)
-             VALUES (3, 'Voyages', 1)"
+            "INSERT INTO categorie (id, nom)
+             VALUES (3, 'Voyages')"
         );
         $this->db->exec(
             "INSERT INTO souvenir (
@@ -189,8 +188,8 @@ class SouvenirPagesTest extends TestCase
     public function testFavoriteQueriesFilterByStateAndSearchTerm(): void
     {
         $this->db->exec(
-            "INSERT INTO categorie (id, nom, utilisateur_id)
-             VALUES (3, 'Voyages', 1)"
+            "INSERT INTO categorie (id, nom)
+             VALUES (3, 'Voyages')"
         );
         $insert = $this->db->prepare(
             'INSERT INTO souvenir (
@@ -246,8 +245,8 @@ class SouvenirPagesTest extends TestCase
     public function testFavoriteToggleOnlyChangesTheOwningUsersActiveSouvenir(): void
     {
         $this->db->exec(
-            "INSERT INTO categorie (id, nom, utilisateur_id)
-             VALUES (3, 'Voyages', 1)"
+            "INSERT INTO categorie (id, nom)
+             VALUES (3, 'Voyages')"
         );
         $this->db->exec(
             "INSERT INTO souvenir (
@@ -340,7 +339,7 @@ class SouvenirPagesTest extends TestCase
 
     public function testSoftDeleteHidesSouvenirFromMainListAndFavorites(): void
     {
-        $this->insertCategory(3, 1);
+        $this->insertCategory(3);
         $this->insertSouvenir(12, 'Voyage', 1, 3, 1);
 
         $this->assertNotNull($this->model->getById(12, 1));
@@ -367,8 +366,8 @@ class SouvenirPagesTest extends TestCase
 
     public function testTrashSearchAndCountAreScopedToTheOwner(): void
     {
-        $this->insertCategory(3, 1);
-        $this->insertCategory(4, 2, 'Autres');
+        $this->insertCategory(3);
+        $this->insertCategory(4, 'Autres');
         $this->insertSouvenir(12, 'Vacances à Nosy Be', 1, 3, 0, '2026-12-08 10:00:00');
         $this->insertSouvenir(13, 'Vacances d’une autre personne', 2, 4, 0, '2026-12-08 10:01:00');
         $this->insertSouvenir(14, 'Vacances actives', 1, 3);
@@ -383,7 +382,7 @@ class SouvenirPagesTest extends TestCase
 
     public function testRestoreOnlyRestoresOwnersDeletedSouvenir(): void
     {
-        $this->insertCategory(3, 1);
+        $this->insertCategory(3);
         $this->insertSouvenir(12, 'Vacances', 1, 3, 1, '2026-12-08 10:00:00');
 
         $this->assertFalse($this->model->restaurer(12, 2));
@@ -395,8 +394,8 @@ class SouvenirPagesTest extends TestCase
 
     public function testPermanentDeleteOnlyRemovesOwnersDeletedSouvenir(): void
     {
-        $this->insertCategory(3, 1);
-        $this->insertCategory(4, 2, 'Autres');
+        $this->insertCategory(3);
+        $this->insertCategory(4, 'Autres');
         $this->insertSouvenir(12, 'Corbeille', 1, 3, 0, '2026-12-08 10:00:00');
         $this->insertSouvenir(13, 'Actif', 1, 3);
         $this->insertSouvenir(14, 'Autre utilisateur', 2, 4, 0, '2026-12-08 10:01:00');
@@ -411,8 +410,8 @@ class SouvenirPagesTest extends TestCase
 
     public function testEmptyTrashRemovesOnlyOwnersDeletedSouvenirs(): void
     {
-        $this->insertCategory(3, 1);
-        $this->insertCategory(4, 2, 'Autres');
+        $this->insertCategory(3);
+        $this->insertCategory(4, 'Autres');
         $this->insertSouvenir(12, 'Corbeille propriétaire', 1, 3, 0, '2026-12-08 10:00:00');
         $this->insertSouvenir(13, 'Actif propriétaire', 1, 3);
         $this->insertSouvenir(14, 'Corbeille autre', 2, 4, 0, '2026-12-08 10:01:00');
@@ -435,17 +434,15 @@ class SouvenirPagesTest extends TestCase
 
     private function insertCategory(
         int $id,
-        int $utilisateurId,
         string $nom = 'Voyages'
     ): void {
         $statement = $this->db->prepare(
-            'INSERT INTO categorie (id, nom, utilisateur_id)
-             VALUES (:id, :nom, :utilisateur_id)'
+            'INSERT INTO categorie (id, nom)
+             VALUES (:id, :nom)'
         );
         $statement->execute([
             'id' => $id,
             'nom' => $nom,
-            'utilisateur_id' => $utilisateurId,
         ]);
     }
 

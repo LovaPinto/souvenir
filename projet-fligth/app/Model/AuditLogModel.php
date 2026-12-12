@@ -35,12 +35,17 @@ class AuditLogModel
         string $oldRole,
         string $newRole
     ): void {
-        $roles = ['ADMIN', 'USER'];
         $oldRole = strtoupper($oldRole);
         $newRole = strtoupper($newRole);
+        $roleStatement = $this->db->prepare(
+            'SELECT 1 FROM role WHERE nom = :nom LIMIT 1'
+        );
 
-        if (!in_array($oldRole, $roles, true) || !in_array($newRole, $roles, true)) {
-            throw new InvalidArgumentException('Cannot log an invalid role change.');
+        foreach ([$oldRole, $newRole] as $role) {
+            $roleStatement->execute([':nom' => $role]);
+            if ($roleStatement->fetchColumn() === false) {
+                throw new InvalidArgumentException('Cannot log an invalid role change.');
+            }
         }
 
         $this->insert(

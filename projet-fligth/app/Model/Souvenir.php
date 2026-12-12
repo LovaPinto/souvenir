@@ -156,32 +156,40 @@ public function compter(
     return (int) $stmt->fetchColumn();
 }
     // COMPTER TOUS LES SOUVENIRS (hors corbeille)
-    public function compterTous(int $utilisateurId): int
+    public function compterTous(?int $utilisateurId): int
     {
-        $stmt = $this->db->prepare(
-            "SELECT COUNT(*)
-             FROM souvenir
-             WHERE utilisateur_id = :utilisateur_id
-             AND deleted_at IS NULL"
-        );
+        $sql = 'SELECT COUNT(*)
+                FROM souvenir
+                WHERE deleted_at IS NULL';
+        $params = [];
 
-        $stmt->execute(['utilisateur_id' => $utilisateurId]);
+        if ($utilisateurId !== null) {
+            $sql .= ' AND utilisateur_id = :utilisateur_id';
+            $params['utilisateur_id'] = $utilisateurId;
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
 
         return (int) $stmt->fetchColumn();
     }
 
     // COMPTER LES SOUVENIRS FAVORIS
-    public function compterFavoris(int $utilisateurId): int
+    public function compterFavoris(?int $utilisateurId): int
     {
-        $stmt = $this->db->prepare(
-            "SELECT COUNT(*)
-             FROM souvenir
-             WHERE utilisateur_id = :utilisateur_id
-             AND favori = 1
-             AND deleted_at IS NULL"
-        );
+        $sql = 'SELECT COUNT(*)
+                FROM souvenir
+                WHERE favori = 1
+                AND deleted_at IS NULL';
+        $params = [];
 
-        $stmt->execute(['utilisateur_id' => $utilisateurId]);
+        if ($utilisateurId !== null) {
+            $sql .= ' AND utilisateur_id = :utilisateur_id';
+            $params['utilisateur_id'] = $utilisateurId;
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
 
         return (int) $stmt->fetchColumn();
     }
@@ -190,20 +198,27 @@ public function compter(
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function compterParCategorie(int $utilisateurId): array
+    public function compterParCategorie(?int $utilisateurId): array
     {
         $sql = "SELECT c.nom AS categorie_nom, COUNT(s.id) AS nombre
                 FROM categorie c
                 LEFT JOIN souvenir s
                     ON s.categorie_id = c.id
-                    AND s.utilisateur_id = :utilisateur_id
                     AND s.deleted_at IS NULL
-                GROUP BY c.id, c.nom
+                ";
+        $params = [];
+
+        if ($utilisateurId !== null) {
+            $sql .= ' AND s.utilisateur_id = :utilisateur_id';
+            $params['utilisateur_id'] = $utilisateurId;
+        }
+
+        $sql .= " GROUP BY c.id, c.nom
                 HAVING COUNT(s.id) > 0
                 ORDER BY nombre DESC, c.nom ASC";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->execute(['utilisateur_id' => $utilisateurId]);
+        $stmt->execute($params);
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -212,19 +227,24 @@ public function compter(
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function getDerniers(int $utilisateurId, int $limite = 5): array
+    public function getDerniers(?int $utilisateurId, int $limite = 5): array
     {
         $sql = "SELECT s.titre, s.date_souvenir, c.nom AS categorie_nom
                 FROM souvenir s
                 JOIN categorie c
                     ON c.id = s.categorie_id
-                WHERE s.utilisateur_id = :utilisateur_id
-                AND s.deleted_at IS NULL
-                ORDER BY s.date_souvenir DESC, s.id DESC
-                LIMIT :limite";
+                WHERE s.deleted_at IS NULL";
+
+        if ($utilisateurId !== null) {
+            $sql .= ' AND s.utilisateur_id = :utilisateur_id';
+        }
+
+        $sql .= ' ORDER BY s.date_souvenir DESC, s.id DESC LIMIT :limite';
 
         $stmt = $this->db->prepare($sql);
-        $stmt->bindValue(':utilisateur_id', $utilisateurId, PDO::PARAM_INT);
+        if ($utilisateurId !== null) {
+            $stmt->bindValue(':utilisateur_id', $utilisateurId, PDO::PARAM_INT);
+        }
         $stmt->bindValue(':limite', $limite, PDO::PARAM_INT);
         $stmt->execute();
 
@@ -371,7 +391,6 @@ public function compter(
                 FROM souvenir s
                 JOIN categorie c
                     ON c.id = s.categorie_id
-                    AND c.utilisateur_id = s.utilisateur_id
                 WHERE s.utilisateur_id = :utilisateur_id
                 AND s.deleted_at IS NOT NULL";
 
@@ -419,7 +438,6 @@ public function compter(
                 FROM souvenir s
                 JOIN categorie c
                     ON c.id = s.categorie_id
-                    AND c.utilisateur_id = s.utilisateur_id
                 WHERE s.utilisateur_id = :utilisateur_id
                 AND s.deleted_at IS NOT NULL";
 
@@ -457,7 +475,6 @@ public function compter(
                 FROM souvenir s
                 JOIN categorie c
                     ON c.id = s.categorie_id
-                    AND c.utilisateur_id = s.utilisateur_id
                 WHERE s.id = :id
                 AND s.utilisateur_id = :utilisateur_id
                 AND s.deleted_at IS NOT NULL";

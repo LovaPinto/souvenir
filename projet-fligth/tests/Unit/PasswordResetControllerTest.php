@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Controller\AuthController;
 use App\Utils\Config;
+use App\Utils\CsrfToken;
 use App\Utils\DevelopmentEmailOutbox;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -92,6 +93,7 @@ class PasswordResetControllerTest extends TestCase
             ], '192.0.2.10'),
             $this->db,
             $this->session,
+            new CsrfToken($this->session),
             $this->outbox
         );
         $knownController->requestPasswordReset();
@@ -117,6 +119,7 @@ class PasswordResetControllerTest extends TestCase
             ], '192.0.2.11'),
             $this->db,
             $unknownSession,
+            new CsrfToken($unknownSession),
             $this->outbox
         );
         $unknownController->requestPasswordReset();
@@ -155,6 +158,7 @@ class PasswordResetControllerTest extends TestCase
             ], '192.0.2.12', '/login'),
             $this->db,
             $this->session,
+            new CsrfToken($this->session),
             $this->outbox
         );
         $controller->resetPassword();

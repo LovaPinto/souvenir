@@ -58,6 +58,7 @@ class UtilisateurController
         $csrf = $this->csrfToken();
         $erreur = $this->consommerFlash('utilisateur_error');
         $succes = $this->consommerFlash('utilisateur_success');
+        $roles = $this->utilisateurModel->getRoles();
 
         $request = $this->app->request();
 
@@ -75,7 +76,7 @@ class UtilisateurController
 
         $role = strtoupper($role);
 
-        if (!in_array($role, ['', 'ADMIN', 'USER'], true)) {
+        if ($role !== '' && !in_array($role, $roles, true)) {
             $role = '';
         }
 
@@ -210,6 +211,7 @@ class UtilisateurController
         $succes = $this->consommerFlash('utilisateur_success');
         $avertissement = $this->consommerFlash('utilisateur_warning');
         $pendingEmail = (string) ($utilisateur['pending_email'] ?? '');
+        $roles = $this->utilisateurModel->getRoles();
 
         $valeurs = [
             'nom' => (string) ($utilisateur['nom'] ?? ''),
@@ -237,6 +239,7 @@ class UtilisateurController
             return;
         }
 
+        $roles = $this->utilisateurModel->getRoles();
         $request = $this->app->request();
         $nom = trim((string) ($request->data['nom'] ?? ''));
         $prenom = trim((string) ($request->data['prenom'] ?? ''));
@@ -257,7 +260,20 @@ class UtilisateurController
             'status' => $status,
         ];
 
-        $erreur = $this->validerModification($nom, $prenom, $email, $role, $status, $password, $confirmation, $estMoi);
+        $roleExistant = strtoupper((string) ($existant['role'] ?? 'USER'));
+        $erreur = $estMoi && $role !== $roleExistant
+            ? 'Vous ne pouvez pas modifier votre propre rôle.'
+            : $this->validerModification(
+                $nom,
+                $prenom,
+                $email,
+                $role,
+                $roles,
+                $status,
+                $password,
+                $confirmation,
+                $estMoi
+            );
 
         if ($erreur === '' && $this->utilisateurModel->emailExistePourAutre($email, $id)) {
             $erreur = 'Cet e-mail est dÃ©jÃ  utilisÃ© par un autre utilisateur.';
@@ -265,7 +281,6 @@ class UtilisateurController
 
         if ($erreur === '') {
             $emailExistant = (string) ($existant['email'] ?? '');
-            $roleExistant = strtoupper((string) ($existant['role'] ?? 'USER'));
             $changementEmail = $email !== $emailExistant;
             $changementRole = $role !== $roleExistant;
             if ($changementEmail) {
@@ -411,11 +426,15 @@ class UtilisateurController
         return '';
     }
 
+    /**
+     * @param array<int, string> $roles
+     */
     private function validerModification(
         string $nom,
         string $prenom,
         string $email,
         string $role,
+        array $roles,
         string $status,
         string $password,
         string $confirmation,
@@ -425,8 +444,8 @@ class UtilisateurController
             return 'Veuillez renseigner des informations valides.';
         }
 
-        if (!in_array($role, ['ADMIN', 'USER'], true)) {
-            return 'RÃ´le invalide.';
+        if (!in_array($role, $roles, true)) {
+            return 'Rôle invalide.';
         }
 
         if (!in_array($status, ['actif', 'inactif'], true)) {

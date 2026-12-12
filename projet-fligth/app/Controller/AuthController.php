@@ -9,11 +9,8 @@ use App\Model\AuditLogModel;
 use App\Model\EmailVerificationModel;
 use App\Model\PasswordResetModel;
 use App\Model\UtilisateurModel;
-<<<<<<< HEAD
-use App\Utils\DevelopmentEmailOutbox;
-=======
 use App\Utils\CsrfToken;
->>>>>>> origin/Tsiky
+use App\Utils\DevelopmentEmailOutbox;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -32,7 +29,9 @@ class AuthController
     /** @var LoginTentativeModel */
     private $tentativeModel;
 
-<<<<<<< HEAD
+    /** @var CsrfToken */
+    private $csrfToken;
+
     /** @var PasswordResetModel */
     private $passwordResetModel;
 
@@ -49,27 +48,18 @@ class AuthController
         Engine $app,
         SimplePdo $db,
         Session $session,
+        CsrfToken $csrfToken,
         DevelopmentEmailOutbox $emailOutbox
     ) {
-=======
-    /** @var CsrfToken */
-    private $csrfToken;
-
-    public function __construct(Engine $app, SimplePdo $db, Session $session, CsrfToken $csrfToken)
-    {
->>>>>>> origin/Tsiky
         $this->app = $app;
         $this->session = $session;
+        $this->csrfToken = $csrfToken;
         $this->utilisateurModel = new UtilisateurModel($db);
         $this->tentativeModel = new LoginTentativeModel($db);
-<<<<<<< HEAD
         $this->passwordResetModel = new PasswordResetModel($db);
         $this->emailVerificationModel = new EmailVerificationModel($db);
         $this->auditLog = new AuditLogModel($db);
         $this->emailOutbox = $emailOutbox;
-=======
-        $this->csrfToken = $csrfToken;
->>>>>>> origin/Tsiky
     }
 
     // =================================
@@ -88,10 +78,10 @@ class AuthController
         $this->app->render('login', [
             'title' => 'Connexion',
             'error' => $this->session->get('login_error'),
-<<<<<<< HEAD
             'success' => $success,
             'verification_needed' => $this->session->get('email_verification_needed') === true,
             'verification_csrf' => $this->emailVerificationCsrfToken(),
+            'csrf_token' => $this->csrfToken->generate(),
             'verification_url' => is_string($verificationUrl) ? $verificationUrl : '',
         ]);
 
@@ -249,14 +239,6 @@ class AuthController
             'Votre mot de passe a été réinitialisé. Vous pouvez vous connecter.'
         );
         $this->app->redirect($this->baseUrl() . 'login');
-=======
-            'success' => $this->session->get('login_success'),
-            'csrf_token' => $this->csrfToken->generate(),
-        ]);
-
-        $this->session->delete('login_error');
-        $this->session->delete('login_success');
->>>>>>> origin/Tsiky
     }
 
     // =================================
@@ -268,11 +250,7 @@ class AuthController
         $this->app->render('register', [
             'title' => 'Inscription',
             'error' => $this->session->get('register_error'),
-<<<<<<< HEAD
-            'csrf' => $this->emailVerificationCsrfToken(),
-=======
             'csrf_token' => $this->csrfToken->generate(),
->>>>>>> origin/Tsiky
         ]);
 
         $this->session->delete('register_error');
@@ -284,15 +262,11 @@ class AuthController
 
     public function register(): void
     {
-        if (!$this->verifyEmailVerificationCsrf()) {
-            return;
-        }
-
         $request = $this->app->request();
 
         if (!$this->csrfToken->isValid($request->data['csrf'] ?? null)) {
             $this->session->set('register_error', 'Formulaire invalide. Rechargez la page et réessayez.');
-            $this->app->redirect('/inscription');
+            $this->app->redirect($this->baseUrl() . 'inscription');
             return;
         }
 
@@ -302,7 +276,7 @@ class AuthController
         $password = (string) ($request->data['mot_de_passe'] ?? '');
         $confirmation = (string) ($request->data['confirmation'] ?? '');
 
-        $registerUrl = '/inscription';
+        $registerUrl = $this->baseUrl() . 'inscription';
 
         // Validation des données
         if ($nom === '' || $prenom === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -339,17 +313,12 @@ class AuthController
         $userId = $this->utilisateurModel->creer($nom, $prenom, $email, $motDePasseHash);
         $verificationUrl = $this->envoyerLienVerification($userId, $email);
 
-<<<<<<< HEAD
         $this->session->set('email_verification_url', $verificationUrl);
         $this->session->set(
             'email_verification_message',
             'Votre compte est créé. Vérifiez votre adresse e-mail avant de vous connecter.'
         );
         $this->app->redirect($this->baseUrl() . 'login');
-=======
-        $this->session->set('login_success', 'Votre compte a été créé. Vous pouvez vous connecter.');
-        $this->app->redirect('/login');
->>>>>>> origin/Tsiky
     }
 
     // =================================
@@ -369,7 +338,7 @@ class AuthController
         $email = strtolower(trim((string) ($request->data['email'] ?? '')));
         $password = (string) ($request->data['mot_de_passe'] ?? '');
 
-        $loginUrl = '/login';
+        $loginUrl = $this->baseUrl() . 'login';
 
         // Validation des données
         if (
@@ -444,7 +413,6 @@ class AuthController
             'nom' => $utilisateur['nom'],
             'prenom' => $utilisateur['prenom'],
             'email' => $utilisateur['email'],
-<<<<<<< HEAD
             'role_id' => $utilisateur['role_id'] ?? null,
             'role' => $utilisateur['role'] ?? 'USER',
         ]);
@@ -452,7 +420,13 @@ class AuthController
         // Redirection selon le rôle : les admins vont au tableau de bord,
         // les utilisateurs standards vers les souvenirs.
         $role = strtoupper((string) ($utilisateur['role'] ?? 'USER'));
-        $destination = $role === 'ADMIN' ? 'dashboard' : 'souvenirs';
+        if ($role === UtilisateurModel::ROLE_GESTIONNAIRE) {
+            $destination = 'gestionnaire';
+        } elseif ($role === 'ADMIN') {
+            $destination = 'dashboard';
+        } else {
+            $destination = 'souvenirs';
+        }
 
         $this->app->redirect($this->baseUrl() . $destination);
     }
@@ -528,15 +502,6 @@ class AuthController
             'Si cette adresse attend une vérification, un nouveau lien a été envoyé.'
         );
         $this->app->redirect($this->baseUrl() . 'login');
-=======
-            'role' => $utilisateur['role'],
-        ]);
-
-        $destination = $utilisateur['role'] === UtilisateurModel::ROLE_GESTIONNAIRE
-            ? '/gestionnaire'
-            : '/dashboard';
-        $this->app->redirect($destination);
->>>>>>> origin/Tsiky
     }
 
     // =================================
@@ -580,7 +545,6 @@ class AuthController
             'utilisateur' => $utilisateur,
         ]);
     }
-<<<<<<< HEAD
 
     private function baseUrl(): string
     {
@@ -696,6 +660,4 @@ class AuthController
             'error' => $error,
         ]);
     }
-=======
->>>>>>> origin/Tsiky
 }

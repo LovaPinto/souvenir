@@ -31,15 +31,9 @@ CREATE TABLE role (
 CREATE TABLE categorie (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nom TEXT NOT NULL COLLATE NOCASE,
-    utilisateur_id INTEGER NOT NULL,
     date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    UNIQUE (nom, utilisateur_id),
-    UNIQUE (id, utilisateur_id),
-
-    FOREIGN KEY (utilisateur_id)
-        REFERENCES utilisateur(id)
-        ON DELETE RESTRICT
+    UNIQUE (nom)
 );
 CREATE TABLE souvenir (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -59,8 +53,8 @@ CREATE TABLE souvenir (
 
     UNIQUE (id, utilisateur_id),
 
-    FOREIGN KEY (categorie_id, utilisateur_id)
-        REFERENCES categorie(id, utilisateur_id)
+    FOREIGN KEY (categorie_id)
+        REFERENCES categorie(id)
         ON DELETE RESTRICT,
 
     FOREIGN KEY (utilisateur_id)

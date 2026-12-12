@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\AuthController;
-<<<<<<< HEAD
 use App\Utils\Config;
-use App\Utils\DevelopmentEmailOutbox;
-=======
 use App\Utils\CsrfToken;
->>>>>>> origin/Tsiky
+use App\Utils\DevelopmentEmailOutbox;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -18,6 +15,17 @@ use PHPUnit\Framework\TestCase;
 
 class AuthControllerTest extends TestCase
 {
+    private function csrfToken(): CsrfToken
+    {
+        $csrfToken = $this->getMockBuilder(CsrfToken::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+        $csrfToken->method('generate')->willReturn('csrf-token');
+        $csrfToken->method('isValid')->willReturn(true);
+
+        return $csrfToken;
+    }
+
     private function createAuditLogTable(SimplePdo $db): void
     {
         $db->exec(
@@ -58,13 +66,10 @@ class AuthControllerTest extends TestCase
                 $this->callback(static function (array $data) use ($verificationUrl): bool {
                     return array_key_exists('title', $data)
                         && array_key_exists('error', $data)
-<<<<<<< HEAD
                         && array_key_exists('success', $data)
                         && array_key_exists('verification_csrf', $data)
+                        && array_key_exists('csrf_token', $data)
                         && $data['verification_url'] === $verificationUrl;
-=======
-                        && array_key_exists('success', $data);
->>>>>>> origin/Tsiky
                 })
             );
 
@@ -72,7 +77,6 @@ class AuthControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
 
-<<<<<<< HEAD
         $session->method('get')->willReturnCallback(
             static function (string $key) use ($verificationUrl) {
                 return $key === 'email_verification_url' ? $verificationUrl : null;
@@ -87,22 +91,12 @@ class AuthControllerTest extends TestCase
                 ['email_verification_needed'],
                 ['email_verification_url']
             );
-=======
-        $session->method('get')->willReturn(null);
-        $session->expects($this->exactly(2))
-            ->method('delete')
-            ->withConsecutive(['login_error'], ['login_success']);
->>>>>>> origin/Tsiky
 
         $db = $this->getMockBuilder(SimplePdo::class)
             ->disableOriginalConstructor()
             ->getMock();
 
-<<<<<<< HEAD
-        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
-=======
-        $controller = new AuthController($app, $db, $session, new CsrfToken($session));
->>>>>>> origin/Tsiky
+        $controller = new AuthController($app, $db, $session, $this->csrfToken(), $this->emailOutbox());
         $controller->showLogin();
     }
 
@@ -120,7 +114,7 @@ class AuthControllerTest extends TestCase
                 $this->callback(static function (array $data): bool {
                     return array_key_exists('title', $data)
                         && array_key_exists('error', $data)
-                        && array_key_exists('csrf', $data);
+                        && array_key_exists('csrf_token', $data);
                 })
             );
 
@@ -137,11 +131,7 @@ class AuthControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
 
-<<<<<<< HEAD
-        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
-=======
-        $controller = new AuthController($app, $db, $session, new CsrfToken($session));
->>>>>>> origin/Tsiky
+        $controller = new AuthController($app, $db, $session, $this->csrfToken(), $this->emailOutbox());
         $controller->showRegister();
     }
 
@@ -159,11 +149,7 @@ class AuthControllerTest extends TestCase
                     'email' => 'john@example.com',
                     'mot_de_passe' => 'password123',
                     'confirmation' => 'different123',
-<<<<<<< HEAD
                     'csrf' => 'csrf-token',
-=======
-                    'csrf' => 'valid-token',
->>>>>>> origin/Tsiky
                 ]);
             }
         };
@@ -195,8 +181,7 @@ class AuthControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
 
-<<<<<<< HEAD
-        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
+        $controller = new AuthController($app, $db, $session, $this->csrfToken(), $this->emailOutbox());
         $controller->register();
     }
 
@@ -234,29 +219,6 @@ class AuthControllerTest extends TestCase
         );
         $this->createAuditLogTable($db);
 
-=======
-        $csrfToken = $this->createMock(CsrfToken::class);
-        $csrfToken->method('isValid')->with('valid-token')->willReturn(true);
-        $controller = new AuthController($app, $db, $session, $csrfToken);
-        $controller->register();
-    }
-
-    public function testSuccessfulLoginRedirectsToThePrivateDashboard(): void
-    {
-        $this->assertSuccessfulLoginRedirectsTo('USER', '/dashboard');
-    }
-
-    public function testSuccessfulManagerLoginRedirectsToTheManagerDashboard(): void
-    {
-        $this->assertSuccessfulLoginRedirectsTo('GESTIONNAIRE', '/gestionnaire');
-    }
-
-    private function assertSuccessfulLoginRedirectsTo(
-        string $role,
-        string $expectedRedirect
-    ): void
-    {
->>>>>>> origin/Tsiky
         $request = new class {
             /** @var \ArrayObject<string, string> */
             public $data;
@@ -267,14 +229,8 @@ class AuthControllerTest extends TestCase
             public function __construct()
             {
                 $this->data = new \ArrayObject([
-<<<<<<< HEAD
                     'email' => 'john@example.com',
                     'mot_de_passe' => 'password123',
-=======
-                    'email' => 'aina@example.com',
-                    'mot_de_passe' => 'correct-password',
-                    'csrf' => 'valid-token',
->>>>>>> origin/Tsiky
                 ]);
             }
         };
@@ -284,35 +240,22 @@ class AuthControllerTest extends TestCase
             ->addMethods(['redirect', 'request'])
             ->onlyMethods(['get'])
             ->getMock();
-<<<<<<< HEAD
 
         $app->method('request')->willReturn($request);
         $app->method('get')->willReturn('/');
-=======
-        $app->method('request')->willReturn($request);
-        $app->method('get')->with('flight.base_url')->willReturn('/');
-        $app->expects($this->once())
-            ->method('redirect')
-            ->with($expectedRedirect);
->>>>>>> origin/Tsiky
 
         $session = $this->getMockBuilder(Session::class)
             ->disableOriginalConstructor()
             ->getMock();
-<<<<<<< HEAD
 
         $session->expects($this->once())
             ->method('regenerate')
             ->with(true);
 
-=======
-        $session->expects($this->once())->method('regenerate')->with(true);
->>>>>>> origin/Tsiky
         $session->expects($this->once())
             ->method('set')
             ->with(
                 'utilisateur',
-<<<<<<< HEAD
                 $this->callback(static function (array $data): bool {
                     return ($data['email'] ?? null) === 'john@example.com'
                         && ($data['role'] ?? null) === 'USER'
@@ -324,7 +267,7 @@ class AuthControllerTest extends TestCase
             ->method('redirect')
             ->with('/souvenirs');
 
-        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
+        $controller = new AuthController($app, $db, $session, $this->csrfToken(), $this->emailOutbox());
         $controller->login();
     }
 
@@ -392,7 +335,7 @@ class AuthControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
 
-        (new AuthController($app, $db, $session, $this->emailOutbox()))->login();
+        (new AuthController($app, $db, $session, $this->csrfToken(), $this->emailOutbox()))->login();
 
         $entry = $db->query('SELECT * FROM "AuditLog"');
         $this->assertNotFalse($entry);
@@ -532,7 +475,7 @@ class AuthControllerTest extends TestCase
                 $this->isType('string')
             );
 
-        $controller = new AuthController($app, $db, $session, $emailOutbox);
+        $controller = new AuthController($app, $db, $session, $this->csrfToken(), $emailOutbox);
         $controller->login();
 
         $auditEntry = $db->query(
@@ -579,61 +522,10 @@ class AuthControllerTest extends TestCase
             )'
         );
 
-=======
-                $this->callback(static function (array $user) use ($role): bool {
-                    return $user['id'] === 7
-                        && $user['email'] === 'aina@example.com'
-                        && $user['role'] === $role;
-                })
-            );
-
-        $csrfToken = $this->createMock(CsrfToken::class);
-        $csrfToken->method('isValid')->with('valid-token')->willReturn(true);
-
-        $db = new SimplePdo('sqlite::memory:');
-        $db->exec('CREATE TABLE role (id INTEGER PRIMARY KEY, nom TEXT NOT NULL)');
-        $db->exec("INSERT INTO role (id, nom) VALUES (1, 'USER'), (2, 'GESTIONNAIRE')");
-        $db->exec(
-            'CREATE TABLE utilisateur (
-                id INTEGER PRIMARY KEY,
-                nom TEXT NOT NULL,
-                prenom TEXT NOT NULL,
-                email TEXT NOT NULL,
-                mot_de_passe TEXT NOT NULL,
-                role_id INTEGER
-            )'
-        );
-        $db->exec(
-            'CREATE TABLE login_tentatives (
-                email TEXT NOT NULL,
-                adresse_ip TEXT NOT NULL,
-                succes INTEGER NOT NULL DEFAULT 0,
-                date_tentative TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )'
-        );
-        $insert = $db->prepare(
-            'INSERT INTO utilisateur (id, nom, prenom, email, mot_de_passe, role_id)
-             VALUES (7, :nom, :prenom, :email, :mot_de_passe, :role_id)'
-        );
-        $insert->execute([
-            ':nom' => 'Ranaivo',
-            ':prenom' => 'Aina',
-            ':email' => 'aina@example.com',
-            ':mot_de_passe' => password_hash('correct-password', PASSWORD_DEFAULT),
-            ':role_id' => $role === 'GESTIONNAIRE' ? 2 : 1,
-        ]);
-
-        (new AuthController($app, $db, $session, $csrfToken))->login();
-    }
-
-    public function testRegistrationCreatesAHashedUserAndRedirectsToLogin(): void
-    {
->>>>>>> origin/Tsiky
         $request = new class {
             /** @var \ArrayObject<string, string> */
             public $data;
 
-<<<<<<< HEAD
             /** @var string */
             public $ip = '127.0.0.1';
 
@@ -642,17 +534,6 @@ class AuthControllerTest extends TestCase
                 $this->data = new \ArrayObject([
                     'email' => 'admin@example.com',
                     'mot_de_passe' => 'password123',
-=======
-            public function __construct()
-            {
-                $this->data = new \ArrayObject([
-                    'nom' => 'Ranaivo',
-                    'prenom' => 'Aina',
-                    'email' => 'aina@example.com',
-                    'mot_de_passe' => 'secure-password',
-                    'confirmation' => 'secure-password',
-                    'csrf' => 'valid-token',
->>>>>>> origin/Tsiky
                 ]);
             }
         };
@@ -660,111 +541,21 @@ class AuthControllerTest extends TestCase
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
             ->addMethods(['redirect', 'request'])
-<<<<<<< HEAD
             ->onlyMethods(['get'])
             ->getMock();
 
         $app->method('request')->willReturn($request);
         $app->method('get')->willReturn('/');
-=======
-            ->getMock();
-        $app->method('request')->willReturn($request);
-        $app->expects($this->once())->method('redirect')->with('/login');
->>>>>>> origin/Tsiky
 
         $session = $this->getMockBuilder(Session::class)
             ->disableOriginalConstructor()
             ->getMock();
-<<<<<<< HEAD
 
         $app->expects($this->once())
             ->method('redirect')
             ->with('/dashboard');
 
-        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
+        $controller = new AuthController($app, $db, $session, $this->csrfToken(), $this->emailOutbox());
         $controller->login();
-=======
-        $session->expects($this->once())
-            ->method('set')
-            ->with(
-                'login_success',
-                'Votre compte a été créé. Vous pouvez vous connecter.'
-            );
-
-        $csrfToken = $this->createMock(CsrfToken::class);
-        $csrfToken->method('isValid')->with('valid-token')->willReturn(true);
-
-        $db = new SimplePdo('sqlite::memory:');
-        $db->exec('CREATE TABLE role (id INTEGER PRIMARY KEY, nom TEXT NOT NULL)');
-        $db->exec("INSERT INTO role (id, nom) VALUES (1, 'USER')");
-        $db->exec(
-            'CREATE TABLE utilisateur (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                nom TEXT NOT NULL,
-                prenom TEXT NOT NULL,
-                email TEXT NOT NULL UNIQUE,
-                mot_de_passe TEXT NOT NULL,
-                role_id INTEGER
-            )'
-        );
-        $db->exec(
-            'CREATE TABLE login_tentatives (
-                email TEXT NOT NULL,
-                adresse_ip TEXT NOT NULL,
-                succes INTEGER NOT NULL DEFAULT 0,
-                date_tentative TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )'
-        );
-
-        (new AuthController($app, $db, $session, $csrfToken))->register();
-
-        $statement = $db->query(
-            "SELECT nom, prenom, email, mot_de_passe, role_id
-             FROM utilisateur WHERE email = 'aina@example.com'"
-        );
-        $this->assertNotFalse($statement);
-        $user = $statement->fetch(\PDO::FETCH_ASSOC);
-
-        $this->assertIsArray($user);
-        $this->assertSame('Ranaivo', $user['nom']);
-        $this->assertSame('Aina', $user['prenom']);
-        $this->assertSame(1, (int) $user['role_id']);
-        $this->assertTrue(password_verify('secure-password', $user['mot_de_passe']));
-    }
-
-    public function testLogoutRedirectsToPublicHome(): void
-    {
-        $app = $this->getMockBuilder(Engine::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['redirect', 'request'])
-            ->onlyMethods(['get'])
-            ->getMock();
-        $app->method('get')->with('flight.base_url')->willReturn('/');
-        $request = new class {
-            /** @var \ArrayObject<string, string> */
-            public $data;
-
-            public function __construct()
-            {
-                $this->data = new \ArrayObject(['csrf' => 'valid-token']);
-            }
-        };
-        $app->method('request')->willReturn($request);
-        $app->expects($this->once())->method('redirect')->with('/');
-
-        $session = $this->getMockBuilder(Session::class)
-            ->disableOriginalConstructor()
-            ->getMock();
-        $session->expects($this->once())->method('clear');
-        $session->expects($this->once())->method('regenerate')->with(true);
-
-        $db = $this->getMockBuilder(SimplePdo::class)
-            ->disableOriginalConstructor()
-            ->getMock();
-
-        $csrfToken = $this->createMock(CsrfToken::class);
-        $csrfToken->method('isValid')->with('valid-token')->willReturn(true);
-        (new AuthController($app, $db, $session, $csrfToken))->logout();
->>>>>>> origin/Tsiky
     }
 }

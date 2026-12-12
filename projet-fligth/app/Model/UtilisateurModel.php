@@ -10,12 +10,10 @@ use RuntimeException;
 
 class UtilisateurModel
 {
-<<<<<<< HEAD
     /** Statuts considérés comme « actif » (compatibilité données historiques). */
     private const ACTIVE_STATUSES = "('actif', 'active')";
-=======
+
     public const ROLE_GESTIONNAIRE = 'GESTIONNAIRE';
->>>>>>> origin/Tsiky
 
     private PDO $db;
 
@@ -32,7 +30,6 @@ class UtilisateurModel
     public function findByEmail(string $email): array|false
     {
         $sql = "
-<<<<<<< HEAD
             SELECT
                 u.id,
                 u.nom,
@@ -47,13 +44,6 @@ class UtilisateurModel
             LEFT JOIN role r ON r.id = u.role_id
             WHERE u.email = :email
               AND u.status IN " . self::ACTIVE_STATUSES . "
-=======
-            SELECT u.id, u.nom, u.prenom, u.email, u.mot_de_passe,
-                   COALESCE(r.nom, 'USER') AS role
-            FROM utilisateur u
-            LEFT JOIN role r ON r.id = u.role_id
-            WHERE u.email = :email
->>>>>>> origin/Tsiky
             LIMIT 1
         ";
 
@@ -101,7 +91,7 @@ class UtilisateurModel
     /**
      * Lister les utilisateurs avec recherche, filtres et pagination.
      *
-     * @param string $role   ''|'ADMIN'|'USER'
+     * @param string $role   role name, or '' for every role
      * @param string $statut 'tous'|'actif'|'inactif'
      * @return array<int, array<string, mixed>>
      */
@@ -146,7 +136,7 @@ class UtilisateurModel
     /**
      * Compter les utilisateurs correspondant à la recherche et aux filtres.
      *
-     * @param string $role   ''|'ADMIN'|'USER'
+     * @param string $role   role name, or '' for every role
      * @param string $statut 'tous'|'actif'|'inactif'
      */
     public function compterRecherche(
@@ -196,7 +186,7 @@ class UtilisateurModel
 
         $role = strtoupper($role);
 
-        if (in_array($role, ['ADMIN', 'USER'], true)) {
+        if ($role !== '') {
             $conditions[] = 'r.nom = :role';
             $params[':role'] = $role;
         }
@@ -282,7 +272,7 @@ class UtilisateurModel
         ?string $motDePasseHash = null
     ): bool {
         $role = strtoupper($role);
-        if (!in_array($role, ['USER', 'ADMIN'], true)) {
+        if (!$this->roleExiste($role)) {
             throw new \InvalidArgumentException('Rôle invalide.');
         }
 
@@ -387,6 +377,28 @@ class UtilisateurModel
     }
 
     /**
+     * @return array<int, string>
+     */
+    public function getRoles(): array
+    {
+        $statement = $this->db->query('SELECT nom FROM role ORDER BY nom ASC');
+        if ($statement === false) {
+            throw new RuntimeException('Impossible de charger les rôles.');
+        }
+
+        $roles = [];
+        foreach ($statement->fetchAll(PDO::FETCH_COLUMN) as $role) {
+            if (!is_string($role)) {
+                throw new RuntimeException('Un rôle en base de données est invalide.');
+            }
+
+            $roles[] = $role;
+        }
+
+        return $roles;
+    }
+
+    /**
      * Créer un utilisateur avec le rôle USER par défaut.
      *
      * @return int Identifiant de l'utilisateur créé
@@ -413,8 +425,7 @@ class UtilisateurModel
         string $role
     ): int {
         $role = strtoupper($role);
-
-        if (!in_array($role, ['USER', 'ADMIN'], true)) {
+        if (!in_array($role, ['USER', 'ADMIN'], true) || !$this->roleExiste($role)) {
             throw new \InvalidArgumentException('Rôle invalide.');
         }
 

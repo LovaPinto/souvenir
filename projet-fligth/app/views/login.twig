@@ -100,6 +100,22 @@
             font-weight: bold;
         }
 
+        .forgot-password {
+            display: block;
+            margin-bottom: 20px;
+            color: #17253e;
+            text-align: right;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        .home {
+            display: block;
+            margin-top: 20px;
+            color: #17253e;
+            text-align: center;
+        }
+
         .error {
             background: #fee2e2;
             color: #b91c1c;
@@ -110,33 +126,20 @@
         }
 
         .success {
-<<<<<<< HEAD
             background: #dcfce7;
             color: #15803d;
-=======
-            background: #e8eef6;
-            color: #17253e;
->>>>>>> origin/Tsiky
             padding: 12px;
             border-radius: 8px;
             margin-bottom: 20px;
             font-size: 13px;
         }
 
-<<<<<<< HEAD
         .verification-link {
             overflow-wrap: anywhere;
         }
 
         .verification-form {
             margin-top: 18px;
-=======
-        .home {
-            display: block;
-            margin-top: 20px;
-            text-align: center;
-            color: #17253e;
->>>>>>> origin/Tsiky
         }
     </style>
 </head>
@@ -161,28 +164,6 @@
         </div>
     {% endif %}
 
-<<<<<<< HEAD
-    {% if success %}
-        <div class="success">
-            {{ success }}
-=======
-    <form action="{{ base_url }}login/traitement" method="POST">
-        <input type="hidden" name="csrf" value="{{ csrf_token }}">
-
-        <div class="form-group">
-            <label for="email">Adresse e-mail</label>
-            <input
-                type="email"
-                id="email"
-                name="email"
-                placeholder="exemple@gmail.com"
-                autocomplete="email"
-                required
-            >
->>>>>>> origin/Tsiky
-        </div>
-    {% endif %}
-
     {% if verification_url and not verification_needed %}
         <div class="success">
             Lien de vérification (développement) :
@@ -190,7 +171,6 @@
         </div>
     {% endif %}
 
-<<<<<<< HEAD
     {% if verification_needed %}
         <section class="verification-required">
             <h2>Vérifiez votre adresse e-mail</h2>
@@ -203,11 +183,6 @@
                 <p class="verification-url">{{ verification_url }}</p>
             {% endif %}
         </section>
-=======
-        <button type="submit">
-            Se connecter
-        </button>
->>>>>>> origin/Tsiky
 
         <form class="verification-form" action="{{ base_url }}email-verification/renvoyer" method="POST">
             <input type="hidden" name="csrf" value="{{ verification_csrf }}">
@@ -225,6 +200,7 @@
         </form>
     {% else %}
         <form action="{{ base_url }}login/traitement" method="POST">
+            <input type="hidden" name="csrf" value="{{ csrf_token }}">
 
             <div class="form-group">
                 <label for="email">Adresse e-mail</label>

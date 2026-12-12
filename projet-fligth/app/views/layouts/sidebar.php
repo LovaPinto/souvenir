@@ -6,6 +6,7 @@ $pageActuelle = parse_url(
 ) ?: '/';
 
 $estAdmin = \App\Utils\AuthContext::isAdmin();
+$csrfToken = \App\Utils\AuthContext::csrfToken();
 
 ?>
 
@@ -148,6 +149,7 @@ $estAdmin = \App\Utils\AuthContext::isAdmin();
         <!-- DECONNEXION -->
 
         <form method="POST" action="/logout" class="logout-form">
+            <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
             <button type="submit" class="nav-link logout-btn">
 

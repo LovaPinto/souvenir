@@ -41,6 +41,15 @@ class AdminJournalControllerTest extends TestCase
     {
         $db = new SimplePdo('sqlite::memory:');
         $db->exec(
+            'CREATE TABLE role (
+                id INTEGER PRIMARY KEY,
+                nom TEXT NOT NULL UNIQUE
+            )'
+        );
+        $db->exec(
+            "INSERT INTO role (id, nom) VALUES (1, 'USER'), (2, 'ADMIN')"
+        );
+        $db->exec(
             'CREATE TABLE utilisateur (
                 id INTEGER PRIMARY KEY,
                 nom TEXT NOT NULL,

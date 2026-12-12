@@ -6,11 +6,8 @@ namespace App\Controller;
 
 use App\Model\Souvenir;
 use App\Model\Categorie;
-<<<<<<< HEAD
-use flight\Engine;
-=======
 use flight\database\SimplePdo;
->>>>>>> origin/Tsiky
+use flight\Engine;
 use flight\Session;
 use PDOException;
 use RuntimeException;
@@ -24,15 +21,7 @@ class SouvenirController
 
     private int $utilisateurId;
 
-<<<<<<< HEAD
-    public function __construct(Engine $app, Session $session)
-=======
-    // ==========================================
-    // CONSTRUCTEUR ET CONNEXION SQLITE3
-    // ==========================================
-
-    public function __construct(Session $session, SimplePdo $db)
->>>>>>> origin/Tsiky
+    public function __construct(Engine $app, Session $session, SimplePdo $db)
     {
         $this->app = $app;
         $this->session = $session;
@@ -191,8 +180,7 @@ class SouvenirController
 
         } elseif (
             $this->categorieModel->getById(
-                $categorieId,
-                $this->utilisateurId
+                $categorieId
             ) === null
         ) {
 
@@ -263,14 +251,8 @@ class SouvenirController
             $offset
         );
 
-<<<<<<< HEAD
-        $categories = $this->categorieModel->getAll();
-=======
         // Recuperer les categories
-        $categories = $this->categorieModel->getAll(
-            $this->utilisateurId
-        );
->>>>>>> origin/Tsiky
+        $categories = $this->categorieModel->getAll();
 
         $csrf = $this->csrfToken();
 
@@ -547,52 +529,6 @@ class SouvenirController
             $categorieId
         );
 
-<<<<<<< HEAD
-        if ($titre === '') {
-
-            $erreur = 'Veuillez saisir un titre.';
-
-        } elseif ($description === '') {
-
-            $erreur = 'Veuillez saisir une description.';
-
-        } elseif (mb_strlen($titre) > 150) {
-
-            $erreur = 'Le titre est trop long.';
-
-        } elseif (mb_strlen($description) > 5000) {
-
-            $erreur = 'La description est trop longue.';
-
-        } elseif (mb_strlen($lieu) > 150) {
-
-            $erreur = 'Le nom du lieu est trop long.';
-
-        } elseif (
-            !$dateValide ||
-            $dateValide->format('Y-m-d') !== $dateSouvenir
-        ) {
-
-            $erreur = 'Veuillez saisir une date valide.';
-
-        } elseif ($categorieId <= 0) {
-
-            $erreur = 'Veuillez sélectionner une catégorie.';
-
-        } elseif (
-            $this->categorieModel->getById(
-                $categorieId
-            ) === null
-        ) {
-
-            $erreur = 'Cette catégorie est invalide.';
-
-        }
-
-        // ENREGISTREMENT DANS SQLITE3
-
-=======
->>>>>>> origin/Tsiky
         if ($erreur === '') {
 
             try {
@@ -628,118 +564,32 @@ class SouvenirController
         require __DIR__ . '/../views/souvenirs/ajouter.php';
     }
 
-<<<<<<< HEAD
-/**
- * @return array<string, mixed>
- */
-private function trouverSouvenir(int|string $id): array
-{
-    if (!ctype_digit((string) $id) || (int) $id <= 0) {
-        $this->app->notFound();
-        exit;
-=======
     // ==========================================
     // VOIR LE DETAIL D'UN SOUVENIR
     // ==========================================
 
-    /**
-     * @param string|int $id
-     */
-    public function detail($id): void
+    public function detail(int|string $id): void
     {
         $souvenir = $this->trouverSouvenir($id);
 
         require __DIR__ . '/../views/souvenirs/detail.php';
->>>>>>> origin/Tsiky
     }
 
     // ==========================================
     // FORMULAIRE DE MODIFICATION
     // ==========================================
 
-<<<<<<< HEAD
-    if ($souvenir === null) {
-        $this->app->notFound();
-        exit;
-    }
-=======
-    /**
-     * @param string|int $id
-     */
-    public function modifier($id): void
+    public function modifier(int|string $id): void
     {
         $souvenir = $this->trouverSouvenir($id);
->>>>>>> origin/Tsiky
-
-        // Recuperer les anciennes informations
         $titre = $souvenir['titre'];
-
-<<<<<<< HEAD
-public function mettreAJour(int|string $id): void
-{
-    $this->verifierCsrf();
-=======
         $description = $souvenir['description'];
->>>>>>> origin/Tsiky
-
         $lieu = $souvenir['lieu'] ?? '';
-
         $dateSouvenir = $souvenir['date_souvenir'];
-
         $categorieId = (int) $souvenir['categorie_id'];
-
-<<<<<<< HEAD
-    $categories = $this->categorieModel->getAll();
-=======
-        $erreur = '';
->>>>>>> origin/Tsiky
-
         $csrf = $this->csrfToken();
-
-<<<<<<< HEAD
-    $dateValide = \DateTimeImmutable::createFromFormat(
-        '!Y-m-d',
-        $dateSouvenir
-    );
-
-    if ($titre === '') {
-
-        $erreur = 'Veuillez saisir un titre.';
-
-    } elseif ($description === '') {
-
-        $erreur = 'Veuillez saisir une description.';
-
-    } elseif (mb_strlen($titre) > 150) {
-
-        $erreur = 'Le titre est trop long.';
-
-    } elseif (mb_strlen($description) > 5000) {
-
-        $erreur = 'La description est trop longue.';
-
-    } elseif (mb_strlen($lieu) > 150) {
-
-        $erreur = 'Le nom du lieu est trop long.';
-
-    } elseif (
-        !$dateValide ||
-        $dateValide->format('Y-m-d') !== $dateSouvenir
-    ) {
-
-        $erreur = 'Veuillez saisir une date valide.';
-
-    } elseif (
-        $categorieId <= 0 ||
-        $this->categorieModel->getById(
-            $categorieId
-        ) === null
-    ) {
-=======
-        $categories = $this->categorieModel->getAll(
-            $this->utilisateurId
-        );
->>>>>>> origin/Tsiky
+        $categories = $this->categorieModel->getAll();
+        $erreur = '';
 
         require __DIR__ . '/../views/souvenirs/modifier.php';
     }
@@ -773,9 +623,7 @@ public function mettreAJour(int|string $id): void
 
         $csrf = $this->csrfToken();
 
-        $categories = $this->categorieModel->getAll(
-            $this->utilisateurId
-        );
+        $categories = $this->categorieModel->getAll();
 
         $erreur = $this->validerSouvenir(
             $titre,

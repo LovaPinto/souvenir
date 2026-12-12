@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Controller\AuthController;
 use App\Utils\Config;
+use App\Utils\CsrfToken;
 use App\Utils\DevelopmentEmailOutbox;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -198,6 +199,7 @@ class EmailVerificationControllerTest extends TestCase
             $app,
             $this->db,
             $session,
+            new CsrfToken($session),
             new DevelopmentEmailOutbox(
                 new Config(['app' => ['env' => 'development']]),
                 $this->outboxDirectory
@@ -211,6 +213,7 @@ class EmailVerificationControllerTest extends TestCase
             'test_mode' => true,
             'test_session_id' => bin2hex(random_bytes(8)),
         ]);
+        $session->set('auth_csrf', 'csrf-token-test');
         $session->set('email_verification_csrf', 'csrf-token-test');
 
         return $session;
