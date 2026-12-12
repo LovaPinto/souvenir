@@ -1,0 +1,161 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>Gestion des produits</h1>
+            <p>Catalogue, disponibilité, prix et niveaux de stock.</p>
+        </div>
+        <a class="btn-primary" href="{{ base_url }}{{ base_path }}/ajouter">Ajouter un produit</a>
+    </section>
+
+    {% if success %}
+        <div class="alert-success" role="status">{{ success }}</div>
+    {% endif %}
+    {% if error %}
+        <div class="alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    {% if alertes.rupture > 0 or alertes.faible > 0 %}
+        <div class="alert-error" role="alert">
+            Alertes de stock :
+            {{ alertes.rupture }} produit(s) en rupture,
+            {{ alertes.faible }} produit(s) sous le seuil de {{ seuil_stock }} unités.
+        </div>
+    {% endif %}
+
+    <form class="search-form" method="get" action="{{ base_url }}{{ base_path }}">
+        <label for="recherche-produit">Rechercher</label>
+        <input
+            id="recherche-produit"
+            type="search"
+            name="recherche"
+            value="{{ recherche }}"
+            placeholder="Nom, description, catégorie"
+        >
+        <label for="categorie-produit">Catégorie</label>
+        <select id="categorie-produit" name="categorie">
+            <option value="">Toutes</option>
+            {% for item in categories %}
+                <option value="{{ item.id }}"{% if categorie == item.id %} selected{% endif %}>{{ item.nom }}</option>
+            {% endfor %}
+        </select>
+        <label for="disponibilite-produit">Disponibilité</label>
+        <select id="disponibilite-produit" name="disponibilite">
+            <option value=""{% if disponibilite == '' %} selected{% endif %}>Toutes</option>
+            <option value="disponible"{% if disponibilite == 'disponible' %} selected{% endif %}>Disponibles</option>
+            <option value="indisponible"{% if disponibilite == 'indisponible' %} selected{% endif %}>Indisponibles</option>
+        </select>
+        <label for="actif-produit">Activation</label>
+        <select id="actif-produit" name="actif">
+            <option value=""{% if actif == '' %} selected{% endif %}>Tous</option>
+            <option value="actif"{% if actif == 'actif' %} selected{% endif %}>Actifs</option>
+            <option value="inactif"{% if actif == 'inactif' %} selected{% endif %}>Inactifs</option>
+        </select>
+        <label for="stock-produit">Stock</label>
+        <select id="stock-produit" name="stock">
+            <option value=""{% if stock_filtre == '' %} selected{% endif %}>Tous</option>
+            <option value="rupture"{% if stock_filtre == 'rupture' %} selected{% endif %}>En rupture</option>
+            <option value="faible"{% if stock_filtre == 'faible' %} selected{% endif %}>Stock faible</option>
+            <option value="normal"{% if stock_filtre == 'normal' %} selected{% endif %}>Stock normal</option>
+        </select>
+        <label for="tri-produit">Trier par</label>
+        <select id="tri-produit" name="tri">
+            {% for valeur, libelle in tris %}
+                <option value="{{ valeur }}"{% if tri == valeur %} selected{% endif %}>{{ libelle }}</option>
+            {% endfor %}
+        </select>
+        <label for="taille-page-produit">Par page</label>
+        <select id="taille-page-produit" name="par_page">
+            {% for taille in tailles_page %}
+                <option value="{{ taille }}"{% if par_page == taille %} selected{% endif %}>{{ taille }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn-primary" type="submit">Appliquer</button>
+    </form>
+
+    <section class="panel" aria-label="Liste des produits">
+        <p class="result-count">
+            {{ total }} produit(s)
+            {% if recherche %}pour « {{ recherche }} »{% endif %}
+        </p>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Produit</th>
+                    <th scope="col">Catégorie</th>
+                    <th scope="col">Prix</th>
+                    <th scope="col">Stock</th>
+                    <th scope="col">État</th>
+                    <th scope="col">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for produit in produits %}
+                    <tr>
+                        <td>
+                            <strong>{{ produit.nom }}</strong>
+                            {% if produit.image %}
+                                <br><small>Image associée</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ produit.categorie_nom }}</td>
+                        <td>{{ produit.prix_ariary }} Ar</td>
+                        <td>
+                            {{ produit.stock }}
+                            {% if produit.stock == 0 %}
+                                <br><span class="status-badge status-cancelled">Rupture</span>
+                            {% elseif produit.stock <= seuil_stock %}
+                                <br><span class="status-badge status-draft">Stock faible</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="status-badge {% if produit.actif == 1 %}status-validated{% else %}status-cancelled{% endif %}">
+                                {{ produit.actif == 1 ? 'Actif' : 'Inactif' }}
+                            </span>
+                            <br>
+                            <span class="status-badge {% if produit.disponible == 1 %}status-validated{% else %}status-cancelled{% endif %}">
+                                {{ produit.disponible == 1 ? 'Disponible' : 'Indisponible' }}
+                            </span>
+                        </td>
+                        <td class="table-actions">
+                            <a class="btn-view" href="{{ base_url }}{{ base_path }}/{{ produit.id }}">Détails</a>
+                            <a class="btn-edit" href="{{ base_url }}{{ base_path }}/{{ produit.id }}/modifier">Modifier</a>
+                            <a class="btn-delete" href="{{ base_url }}{{ base_path }}/{{ produit.id }}/supprimer">Supprimer</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td class="empty-state" colspan="6">
+                            {% if recherche or categorie or disponibilite or actif or stock_filtre %}
+                                Aucun produit ne correspond à ces critères.
+                            {% else %}
+                                Aucun produit enregistré pour le moment.
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if nombre_pages > 1 %}
+            <nav class="pagination" aria-label="Pagination des produits">
+                {% if lien_precedent %}
+                    <a class="page-link" href="{{ base_url }}{{ base_path }}?{{ lien_precedent }}" aria-label="Page précédente">‹</a>
+                {% endif %}
+                {% for lien in liens_pages %}
+                    <a
+                        class="page-link{% if page == lien.number %} active{% endif %}"
+                        href="{{ base_url }}{{ base_path }}?{{ lien.query }}"
+                        {% if page == lien.number %}aria-current="page"{% endif %}
+                    >{{ lien.number }}</a>
+                {% endfor %}
+                {% if lien_suivant %}
+                    <a class="page-link" href="{{ base_url }}{{ base_path }}?{{ lien_suivant }}" aria-label="Page suivante">›</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

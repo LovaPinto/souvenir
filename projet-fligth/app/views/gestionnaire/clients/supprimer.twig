@@ -1,0 +1,36 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>Supprimer un client</h1>
+            <p>La suppression est logique : les commandes restent conservées.</p>
+        </div>
+    </section>
+
+    <section class="form-panel">
+        <div class="form-heading">
+            <div class="form-icon danger-icon" aria-hidden="true">!</div>
+            <h2>{{ client.prenom }} {{ client.nom }}</h2>
+            <p>Le client ne sera plus proposé lors de la création de commandes.</p>
+        </div>
+
+        <div class="delete-message">
+            <p>
+                <strong>Suppression logique.</strong>
+                Le client sera masqué des listes, mais son historique de commandes
+                restera accessible et conservé.
+            </p>
+            <p>Le client a {{ client.nombre_commandes }} commande(s) enregistrée(s).</p>
+        </div>
+
+        <form method="post" action="{{ base_url }}{{ base_path }}/{{ client.id }}/supprimer">
+            <input type="hidden" name="csrf" value="{{ csrf_token }}">
+            <input type="hidden" name="form_token" value="{{ form_token }}">
+            <div class="form-actions">
+                <a class="btn-secondary" href="{{ base_url }}{{ base_path }}/{{ client.id }}">Annuler</a>
+                <button class="btn-danger" type="submit">Supprimer le client</button>
+            </div>
+        </form>
+    </section>
+{% endblock %}

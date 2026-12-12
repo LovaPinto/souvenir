@@ -1,0 +1,134 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>{{ produit.nom }}</h1>
+            <p>{{ produit.categorie_nom }} · {{ produit.prix_ariary }} Ar · stock {{ produit.stock }}</p>
+        </div>
+        <div class="table-actions">
+            <a class="btn-edit" href="{{ base_url }}{{ base_path }}/{{ produit.id }}/modifier">Modifier</a>
+            <a class="btn-delete" href="{{ base_url }}{{ base_path }}/{{ produit.id }}/supprimer">Supprimer</a>
+        </div>
+    </section>
+
+    {% if success %}
+        <div class="alert-success" role="status">{{ success }}</div>
+    {% endif %}
+    {% if error %}
+        <div class="alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    {% if produit.stock == 0 %}
+        <div class="alert-error" role="alert">Ce produit est en rupture de stock.</div>
+    {% elseif produit.stock <= seuil_stock %}
+        <div class="alert-error" role="alert">
+            Stock faible : {{ produit.stock }} unité(s), seuil d’alerte {{ seuil_stock }}.
+        </div>
+    {% endif %}
+
+    <section class="panel">
+        <h2>Fiche produit</h2>
+        {% if produit.image %}
+            <p><img class="product-image" src="{{ base_url }}{{ produit.image }}" alt="Image de {{ produit.nom }}"></p>
+        {% endif %}
+        <p>{{ produit.description }}</p>
+        <div class="table-container">
+            <table class="data-table">
+                <tbody>
+                <tr><th scope="row">Catégorie</th><td>{{ produit.categorie_nom }}</td></tr>
+                <tr><th scope="row">Prix unitaire</th><td>{{ produit.prix_ariary }} Ar</td></tr>
+                <tr><th scope="row">Stock</th><td>{{ produit.stock }} unité(s)</td></tr>
+                <tr><th scope="row">Activation</th><td>{{ produit.actif == 1 ? 'Actif' : 'Inactif' }}</td></tr>
+                <tr><th scope="row">Disponibilité</th><td>{{ produit.disponible == 1 ? 'Disponible' : 'Indisponible' }}</td></tr>
+                <tr><th scope="row">Créé le</th><td>{{ produit.date_creation }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Actions rapides</h2>
+        <div class="table-actions">
+            <form class="table-action-form" method="post" action="{{ base_url }}{{ base_path }}/{{ produit.id }}/{% if produit.actif == 1 %}desactiver{% else %}activer{% endif %}">
+                <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                <button class="btn-secondary" type="submit">{{ produit.actif == 1 ? 'Désactiver' : 'Activer' }} le produit</button>
+            </form>
+            <form class="table-action-form" method="post" action="{{ base_url }}{{ base_path }}/{{ produit.id }}/{% if produit.disponible == 1 %}indisponible{% else %}disponible{% endif %}">
+                <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                <button class="btn-secondary" type="submit">{{ produit.disponible == 1 ? 'Rendre indisponible' : 'Rendre disponible' }}</button>
+            </form>
+            <a class="btn-view" href="{{ base_url }}gestionnaire/prix/{{ produit.id }}">Modifier le prix</a>
+            <a class="btn-view" href="{{ base_url }}gestionnaire/stocks/{{ produit.id }}/entree">Entrée de stock</a>
+            <a class="btn-view" href="{{ base_url }}gestionnaire/stocks/{{ produit.id }}/sortie">Sortie de stock</a>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Derniers changements de prix</h2>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Ancien prix</th>
+                    <th scope="col">Nouveau prix</th>
+                    <th scope="col">Auteur</th>
+                    <th scope="col">Commentaire</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for entree in prix_historique %}
+                    <tr>
+                        <td>{{ entree.date_changement }}</td>
+                        <td>{{ entree.ancien_prix_ariary is not null ? entree.ancien_prix_ariary ~ ' Ar' : '—' }}</td>
+                        <td>{{ entree.nouveau_prix_ariary }} Ar</td>
+                        <td>{{ entree.utilisateur_prenom ? entree.utilisateur_prenom ~ ' ' ~ entree.utilisateur_nom : 'Système' }}</td>
+                        <td>{{ entree.commentaire|default('—') }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td class="empty-state" colspan="5">Aucun changement de prix enregistré.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="form-actions">
+            <a class="btn-secondary" href="{{ base_url }}gestionnaire/prix/{{ produit.id }}/historique">Tout l’historique des prix</a>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Derniers mouvements de stock</h2>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Quantité</th>
+                    <th scope="col">Avant</th>
+                    <th scope="col">Après</th>
+                    <th scope="col">Motif</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for mouvement in stock_mouvements %}
+                    <tr>
+                        <td>{{ mouvement.date_mouvement }}</td>
+                        <td>{{ mouvement.type == 'entree' ? 'Entrée' : 'Sortie' }}</td>
+                        <td>{{ mouvement.quantite }}</td>
+                        <td>{{ mouvement.stock_avant }}</td>
+                        <td>{{ mouvement.stock_apres }}</td>
+                        <td>{{ mouvement.motif|default('—') }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td class="empty-state" colspan="6">Aucun mouvement de stock enregistré.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="form-actions">
+            <a class="btn-secondary" href="{{ base_url }}gestionnaire/stocks/{{ produit.id }}/historique">Tout l’historique du stock</a>
+        </div>
+    </section>
+{% endblock %}

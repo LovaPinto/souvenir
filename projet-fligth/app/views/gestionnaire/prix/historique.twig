@@ -1,0 +1,80 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>Historique des prix</h1>
+            <p>Tous les changements de prix enregistrés, du plus récent au plus ancien.</p>
+        </div>
+        <a class="btn-secondary" href="{{ base_url }}{{ base_path }}">Retour aux prix</a>
+    </section>
+
+    <form class="search-form" method="get" action="{{ base_url }}{{ base_path }}/historique">
+        <label for="recherche-historique-prix">Rechercher</label>
+        <input id="recherche-historique-prix" type="search" name="recherche" value="{{ recherche }}" placeholder="Produit ou commentaire">
+        <label for="produit-historique-prix">Produit</label>
+        <select id="produit-historique-prix" name="produit">
+            <option value="">Tous les produits</option>
+            {% for produit in produits %}
+                <option value="{{ produit.id }}"{% if produit_id == produit.id %} selected{% endif %}>{{ produit.nom }}</option>
+            {% endfor %}
+        </select>
+        <label for="taille-page-historique-prix">Par page</label>
+        <select id="taille-page-historique-prix" name="par_page">
+            {% for taille in tailles_page %}
+                <option value="{{ taille }}"{% if par_page == taille %} selected{% endif %}>{{ taille }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn-primary" type="submit">Appliquer</button>
+    </form>
+
+    <section class="panel">
+        <p class="result-count">{{ total }} changement(s) de prix</p>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Produit</th>
+                    <th scope="col">Ancien prix</th>
+                    <th scope="col">Nouveau prix</th>
+                    <th scope="col">Auteur</th>
+                    <th scope="col">Commentaire</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for entree in historique %}
+                    <tr>
+                        <td>{{ entree.date_changement }}</td>
+                        <td>{{ entree.produit_nom }}</td>
+                        <td>{{ entree.ancien_prix_ariary is not null ? entree.ancien_prix_ariary ~ ' Ar' : '—' }}</td>
+                        <td>{{ entree.nouveau_prix_ariary }} Ar</td>
+                        <td>{{ entree.utilisateur_prenom ? entree.utilisateur_prenom ~ ' ' ~ entree.utilisateur_nom : 'Système' }}</td>
+                        <td>{{ entree.commentaire|default('—') }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td class="empty-state" colspan="6">Aucun changement de prix enregistré.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if nombre_pages > 1 %}
+            <nav class="pagination" aria-label="Pagination de l’historique des prix">
+                {% if lien_precedent %}
+                    <a class="page-link" href="{{ base_url }}{{ base_path }}/historique?{{ lien_precedent }}" aria-label="Page précédente">‹</a>
+                {% endif %}
+                {% for lien in liens_pages %}
+                    <a
+                        class="page-link{% if page == lien.number %} active{% endif %}"
+                        href="{{ base_url }}{{ base_path }}/historique?{{ lien.query }}"
+                        {% if page == lien.number %}aria-current="page"{% endif %}
+                    >{{ lien.number }}</a>
+                {% endfor %}
+                {% if lien_suivant %}
+                    <a class="page-link" href="{{ base_url }}{{ base_path }}/historique?{{ lien_suivant }}" aria-label="Page suivante">›</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

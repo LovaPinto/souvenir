@@ -1,0 +1,80 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>{{ client.prenom }} {{ client.nom }}</h1>
+            <p>Fiche client et commandes associées.</p>
+        </div>
+        <div>
+            <a class="btn-edit" href="{{ base_url }}{{ base_path }}/{{ client.id }}/modifier">Modifier</a>
+            <a class="btn-delete" href="{{ base_url }}{{ base_path }}/{{ client.id }}/supprimer">Supprimer</a>
+        </div>
+    </section>
+
+    {% if success %}
+        <div class="alert-success" role="status">{{ success }}</div>
+    {% endif %}
+    {% if error %}
+        <div class="alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <section class="panel">
+        <h2>Coordonnées</h2>
+        <div class="table-container">
+            <table class="data-table">
+                <tbody>
+                <tr><th scope="row">E-mail</th><td>{{ client.email|default('Non renseigné') }}</td></tr>
+                <tr><th scope="row">Téléphone</th><td>{{ client.telephone|default('Non renseigné') }}</td></tr>
+                <tr><th scope="row">Adresse</th><td>{{ client.adresse }}</td></tr>
+                <tr><th scope="row">Ville</th><td>{{ client.ville|default('Non renseignée') }}</td></tr>
+                <tr><th scope="row">Notes</th><td>{{ client.notes|default('Aucune note') }}</td></tr>
+                <tr><th scope="row">Créé le</th><td>{{ client.date_creation }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Commandes du client ({{ client.nombre_commandes }})</h2>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Référence</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Lignes</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Statut</th>
+                    <th scope="col">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for commande in commandes %}
+                    <tr>
+                        <td><strong>{{ commande.reference }}</strong></td>
+                        <td>{{ commande.date_commande }}</td>
+                        <td>{{ commande.nombre_lignes }}</td>
+                        <td>{{ commande.montant_total }} Ar</td>
+                        <td>
+                            <span class="status-badge status-{{ commande.statut }}">
+                                {{ statuts[commande.statut]|default(commande.statut) }}
+                            </span>
+                        </td>
+                        <td class="table-actions">
+                            <a class="btn-view" href="{{ base_url }}gestionnaire/commandes/{{ commande.id }}">Consulter</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td class="empty-state" colspan="6">Ce client n’a encore aucune commande.</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="form-actions">
+            <a class="btn-primary" href="{{ base_url }}gestionnaire/commandes/ajouter">Nouvelle commande</a>
+        </div>
+    </section>
+{% endblock %}

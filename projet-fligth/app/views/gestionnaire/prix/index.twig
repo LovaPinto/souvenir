@@ -1,0 +1,100 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>Gestion des prix</h1>
+            <p>Modifiez le prix unitaire des produits ; chaque changement est historisé.</p>
+        </div>
+        <a class="btn-secondary" href="{{ base_url }}{{ base_path }}/historique">Historique global des prix</a>
+    </section>
+
+    {% if success %}
+        <div class="alert-success" role="status">{{ success }}</div>
+    {% endif %}
+    {% if error %}
+        <div class="alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form class="search-form" method="get" action="{{ base_url }}{{ base_path }}">
+        <label for="recherche-prix">Rechercher</label>
+        <input id="recherche-prix" type="search" name="recherche" value="{{ recherche }}" placeholder="Nom du produit ou catégorie">
+        <label for="categorie-prix">Catégorie</label>
+        <select id="categorie-prix" name="categorie">
+            <option value="">Toutes</option>
+            {% for item in categories %}
+                <option value="{{ item.id }}"{% if categorie == item.id %} selected{% endif %}>{{ item.nom }}</option>
+            {% endfor %}
+        </select>
+        <label for="tri-prix">Trier par</label>
+        <select id="tri-prix" name="tri">
+            {% for valeur, libelle in tris %}
+                <option value="{{ valeur }}"{% if tri == valeur %} selected{% endif %}>{{ libelle }}</option>
+            {% endfor %}
+        </select>
+        <label for="taille-page-prix">Par page</label>
+        <select id="taille-page-prix" name="par_page">
+            {% for taille in tailles_page %}
+                <option value="{{ taille }}"{% if par_page == taille %} selected{% endif %}>{{ taille }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn-primary" type="submit">Appliquer</button>
+    </form>
+
+    <section class="panel" aria-label="Liste des prix">
+        <p class="result-count">{{ total }} produit(s)</p>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Produit</th>
+                    <th scope="col">Catégorie</th>
+                    <th scope="col">Prix actuel</th>
+                    <th scope="col">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for produit in produits %}
+                    <tr>
+                        <td><strong>{{ produit.nom }}</strong></td>
+                        <td>{{ produit.categorie_nom }}</td>
+                        <td>{{ produit.prix_ariary }} Ar</td>
+                        <td class="table-actions">
+                            <a class="btn-edit" href="{{ base_url }}{{ base_path }}/{{ produit.id }}">Modifier le prix</a>
+                            <a class="btn-view" href="{{ base_url }}{{ base_path }}/{{ produit.id }}/historique">Historique</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td class="empty-state" colspan="4">
+                            {% if recherche or categorie %}
+                                Aucun produit ne correspond à ces critères.
+                            {% else %}
+                                Aucun produit enregistré pour le moment.
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if nombre_pages > 1 %}
+            <nav class="pagination" aria-label="Pagination des prix">
+                {% if lien_precedent %}
+                    <a class="page-link" href="{{ base_url }}{{ base_path }}?{{ lien_precedent }}" aria-label="Page précédente">‹</a>
+                {% endif %}
+                {% for lien in liens_pages %}
+                    <a
+                        class="page-link{% if page == lien.number %} active{% endif %}"
+                        href="{{ base_url }}{{ base_path }}?{{ lien.query }}"
+                        {% if page == lien.number %}aria-current="page"{% endif %}
+                    >{{ lien.number }}</a>
+                {% endfor %}
+                {% if lien_suivant %}
+                    <a class="page-link" href="{{ base_url }}{{ base_path }}?{{ lien_suivant }}" aria-label="Page suivante">›</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

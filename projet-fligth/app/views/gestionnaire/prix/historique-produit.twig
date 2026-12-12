@@ -1,0 +1,59 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>Historique du prix</h1>
+            <p>{{ produit.nom }} · prix actuel {{ produit.prix_ariary }} Ar</p>
+        </div>
+        <a class="btn-secondary" href="{{ base_url }}{{ base_path }}">Retour aux prix</a>
+    </section>
+
+    <section class="panel">
+        <p class="result-count">{{ total }} changement(s) pour ce produit</p>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Ancien prix</th>
+                    <th scope="col">Nouveau prix</th>
+                    <th scope="col">Auteur</th>
+                    <th scope="col">Commentaire</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for entree in historique %}
+                    <tr>
+                        <td>{{ entree.date_changement }}</td>
+                        <td>{{ entree.ancien_prix_ariary is not null ? entree.ancien_prix_ariary ~ ' Ar' : '—' }}</td>
+                        <td>{{ entree.nouveau_prix_ariary }} Ar</td>
+                        <td>{{ entree.utilisateur_prenom ? entree.utilisateur_prenom ~ ' ' ~ entree.utilisateur_nom : 'Système' }}</td>
+                        <td>{{ entree.commentaire|default('—') }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td class="empty-state" colspan="5">Aucun changement de prix enregistré pour ce produit.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if nombre_pages > 1 %}
+            <nav class="pagination" aria-label="Pagination de l’historique du produit">
+                {% if lien_precedent %}
+                    <a class="page-link" href="{{ base_url }}{{ base_path }}/{{ produit.id }}/historique?{{ lien_precedent }}" aria-label="Page précédente">‹</a>
+                {% endif %}
+                {% for lien in liens_pages %}
+                    <a
+                        class="page-link{% if page == lien.number %} active{% endif %}"
+                        href="{{ base_url }}{{ base_path }}/{{ produit.id }}/historique?{{ lien.query }}"
+                        {% if page == lien.number %}aria-current="page"{% endif %}
+                    >{{ lien.number }}</a>
+                {% endfor %}
+                {% if lien_suivant %}
+                    <a class="page-link" href="{{ base_url }}{{ base_path }}/{{ produit.id }}/historique?{{ lien_suivant }}" aria-label="Page suivante">›</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

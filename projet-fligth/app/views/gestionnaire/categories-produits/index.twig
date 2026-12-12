@@ -1,0 +1,131 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>Catégories de produits</h1>
+            <p>Consultez et organisez les catégories du catalogue.</p>
+        </div>
+        <a class="btn-primary" href="{{ base_url }}gestionnaire/categories-produits/ajouter">
+            Ajouter une catégorie
+        </a>
+    </section>
+
+    {% if success %}
+        <div class="alert-success" role="status">{{ success }}</div>
+    {% endif %}
+    {% if error %}
+        <div class="alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form class="search-form" method="get" action="{{ base_url }}gestionnaire/categories-produits">
+        <label for="recherche-categorie">Rechercher</label>
+        <input
+            id="recherche-categorie"
+            type="search"
+            name="recherche"
+            value="{{ recherche }}"
+            placeholder="Nom de catégorie"
+        >
+        <label for="tri-categorie">Trier par</label>
+        <select id="tri-categorie" name="tri">
+            {% for valeur, libelle in tris %}
+                <option value="{{ valeur }}"{% if tri == valeur %} selected{% endif %}>
+                    {{ libelle }}
+                </option>
+            {% endfor %}
+        </select>
+        <label for="taille-page">Par page</label>
+        <select id="taille-page" name="par_page">
+            {% for taille in tailles_page %}
+                <option value="{{ taille }}"{% if par_page == taille %} selected{% endif %}>
+                    {{ taille }}
+                </option>
+            {% endfor %}
+        </select>
+        <button class="btn-primary" type="submit">Appliquer</button>
+    </form>
+
+    <section class="panel" aria-label="Liste des catégories de produits">
+        <p class="result-count">
+            {{ total }} catégorie(s) active(s)
+            {% if recherche %}pour « {{ recherche }} »{% endif %}
+        </p>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Catégorie</th>
+                    <th scope="col">Produits</th>
+                    <th scope="col">Créée le</th>
+                    <th scope="col">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for categorie in categories %}
+                    <tr>
+                        <td>
+                            <strong>{{ categorie.nom }}</strong>
+                            {% if categorie.description %}
+                                <br><small>{{ categorie.description }}</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ categorie.nombre_produits }}</td>
+                        <td>{{ categorie.date_creation }}</td>
+                        <td class="table-actions">
+                            <a
+                                class="btn-view"
+                                href="{{ base_url }}gestionnaire/categories-produits/{{ categorie.id }}"
+                            >Détails</a>
+                            <a
+                                class="btn-edit"
+                                href="{{ base_url }}gestionnaire/categories-produits/{{ categorie.id }}/modifier"
+                            >Modifier</a>
+                            <a
+                                class="btn-delete"
+                                href="{{ base_url }}gestionnaire/categories-produits/{{ categorie.id }}/supprimer"
+                            >Supprimer</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td class="empty-state" colspan="4">
+                            {% if recherche %}
+                                Aucune catégorie ne correspond à cette recherche.
+                            {% else %}
+                                Aucune catégorie de produit pour le moment.
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if nombre_pages > 1 %}
+            <nav class="pagination" aria-label="Pagination des catégories">
+                {% if lien_precedent %}
+                    <a
+                        class="page-link"
+                        href="{{ base_url }}{{ base_path }}?{{ lien_precedent }}"
+                        aria-label="Page précédente"
+                    >‹</a>
+                {% endif %}
+                {% for lien in liens_pages %}
+                    <a
+                        class="page-link{% if page == lien.number %} active{% endif %}"
+                        href="{{ base_url }}{{ base_path }}?{{ lien.query }}"
+                        {% if page == lien.number %}aria-current="page"{% endif %}
+                    >{{ lien.number }}</a>
+                {% endfor %}
+                {% if lien_suivant %}
+                    <a
+                        class="page-link"
+                        href="{{ base_url }}{{ base_path }}?{{ lien_suivant }}"
+                        aria-label="Page suivante"
+                    >›</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

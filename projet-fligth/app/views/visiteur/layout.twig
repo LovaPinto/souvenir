@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}My Memories{% endblock %}</title>
+    <link rel="stylesheet" href="{{ base_url }}css/visiteur.css">
+</head>
+<body>
+<header class="header">
+    <nav class="navbar container" aria-label="Navigation principale">
+        <a href="{{ base_url }}" class="logo">My <span>Memories</span></a>
+        <div class="nav-links">
+            <a href="{{ base_url }}">Accueil</a>
+            <a href="{{ base_url }}#fonctionnalites">Fonctionnalités</a>
+            <a href="{{ base_url }}#a-propos">À propos</a>
+            <a href="{{ base_url }}boutique">Boutique</a>
+        </div>
+        <div class="nav-actions">
+            {% if utilisateur %}
+                <a href="{{ base_url }}dashboard" class="btn btn-outline">Mon espace</a>
+                <form action="{{ base_url }}logout" method="post">
+                    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                    <button class="btn btn-primary" type="submit">Déconnexion</button>
+                </form>
+            {% else %}
+                <a href="{{ base_url }}login" class="btn btn-outline">Se connecter</a>
+                <a href="{{ base_url }}inscription" class="btn btn-primary">S'inscrire</a>
+            {% endif %}
+        </div>
+    </nav>
+</header>
+
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+    <div class="container footer-content">
+        <div>
+            <a href="{{ base_url }}" class="logo">My Memories</a>
+            <p>Vos souvenirs, votre histoire.</p>
+        </div>
+        <div class="footer-links">
+            <a href="{{ base_url }}">Accueil</a>
+            <a href="{{ base_url }}#fonctionnalites">Fonctionnalités</a>
+            <a href="{{ base_url }}#a-propos">À propos</a>
+            <a href="{{ base_url }}boutique">Boutique</a>
+        </div>
+    </div>
+    <div class="copyright">&copy; {{ "now"|date("Y") }} My Memories. Tous droits réservés.</div>
+</footer>
+</body>
+</html>

@@ -72,6 +72,11 @@ a {
     padding: 15px;
 }
 
+.gestionnaire-sidebar .navigation {
+    max-height: calc(100vh - 190px);
+    overflow-y: auto;
+}
+
 .nav-link {
     display: flex;
     align-items: center;
@@ -87,6 +92,20 @@ a {
 .nav-link.active {
     background: var(--blue);
     color: white;
+}
+
+.manager-logout {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.manager-logout:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
 }
 
 .nav-icon {
@@ -578,6 +597,30 @@ button.btn-primary {
     font-size: 25px;
 }
 
+.favorite-form {
+    display: inline;
+    margin: 0;
+}
+
+.table-action-form {
+    display: inline;
+    margin: 0;
+}
+
+.favorite-toggle {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.favorite-toggle:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+    border-radius: 3px;
+}
+
 .pagination {
     display: flex;
     justify-content: center;
@@ -945,6 +988,7 @@ button.btn-primary {
     }
 }
 
+<<<<<<< HEAD
 /* Alerte avertissement (modification utilisateur) */
 .alert-warning {
     background: #fff8e6;
@@ -954,4 +998,80 @@ button.btn-primary {
     border-radius: 12px;
     margin-bottom: 16px;
     font-size: 14px;
+=======
+/* ==========================================
+   MODULES GESTIONNAIRE (clients, produits,
+   prix, stocks, commandes)
+========================================== */
+
+.field-error {
+    display: block;
+    margin-top: 7px;
+    color: #b83f3f;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 6px 11px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-draft {
+    background: #fdf1dc;
+    color: #9a6a17;
+}
+
+.status-validated {
+    background: #e1f2e8;
+    color: #34754e;
+}
+
+.status-delivered {
+    background: #e4edf9;
+    color: #315d89;
+}
+
+.status-cancelled {
+    background: #fce5e5;
+    color: #b83f3f;
+}
+
+.product-image {
+    max-width: 260px;
+    max-height: 260px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    object-fit: cover;
+}
+
+.order-line {
+    display: grid;
+    grid-template-columns: 3fr 1fr;
+    gap: 18px;
+    align-items: start;
+    padding: 18px;
+    margin-bottom: 12px;
+    background: #fafbfd;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.order-line .form-group {
+    margin-bottom: 0;
+}
+
+.order-quantity input {
+    max-width: 100%;
+}
+
+@media (max-width: 768px) {
+    .order-line {
+        grid-template-columns: 1fr;
+    }
+>>>>>>> origin/Tsiky
 }

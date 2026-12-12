@@ -1,0 +1,59 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>{{ heading }}</h1>
+            <p>Les champs sont validés avant leur enregistrement.</p>
+        </div>
+    </section>
+
+    {% if error %}
+        <div class="alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <section class="form-panel">
+        <div class="form-heading">
+            <div class="form-icon" aria-hidden="true">▦</div>
+            <h2>{{ heading }}</h2>
+            <p>Une catégorie utilisée par un produit ne pourra pas être supprimée.</p>
+        </div>
+
+        <form
+            method="post"
+            action="{{ base_url }}{{ base_path }}{% if est_modification %}/{{ categorie.id }}/modifier{% else %}/ajouter{% endif %}"
+        >
+            <input type="hidden" name="csrf" value="{{ csrf_token }}">
+
+            <div class="form-group">
+                <label for="nom">Nom de la catégorie</label>
+                <input
+                    id="nom"
+                    name="nom"
+                    type="text"
+                    maxlength="100"
+                    value="{{ nom }}"
+                    autocomplete="off"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description (facultative)</label>
+                <textarea
+                    id="description"
+                    name="description"
+                    maxlength="2000"
+                    rows="5"
+                >{{ description }}</textarea>
+            </div>
+
+            <div class="form-actions">
+                <a class="btn-secondary" href="{{ base_url }}{{ base_path }}">Annuler</a>
+                <button class="btn-primary" type="submit">
+                    {{ est_modification ? 'Enregistrer les modifications' : 'Ajouter la catégorie' }}
+                </button>
+            </div>
+        </form>
+    </section>
+{% endblock %}

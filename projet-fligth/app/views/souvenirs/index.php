@@ -1,3 +1,15 @@
+<?php
+/**
+ * @var string $csrf
+ * @var array<int, array<string, mixed>> $categories
+ * @var int $categorieId
+ * @var int $nombrePages
+ * @var int $page
+ * @var string $recherche
+ * @var int $total
+ * @var string $tri
+ */
+?>
 <?php require __DIR__ . '/../layouts/header.php'; ?>
 
 <section class="page-heading">
@@ -205,12 +217,32 @@
 
                         <td>
 
-                            <span class="favorite-icon">
-
-                                <?= (int) $souvenir['favori'] === 1
-                                    ? '♥' : '♡' ?>
-
-                            </span>
+                            <form
+                                class="favorite-form"
+                                method="POST"
+                                action="/souvenirs/<?= (int) $souvenir['id'] ?>/favori"
+                            >
+                                <input
+                                    type="hidden"
+                                    name="csrf"
+                                    value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>"
+                                >
+                                <input
+                                    type="hidden"
+                                    name="retour"
+                                    value="souvenirs"
+                                >
+                                <button
+                                    type="submit"
+                                    class="favorite-icon favorite-toggle"
+                                    aria-label="<?= (int) $souvenir['favori'] === 1
+                                        ? 'Retirer des favoris'
+                                        : 'Ajouter aux favoris' ?>"
+                                >
+                                    <?= (int) $souvenir['favori'] === 1
+                                        ? '♥' : '♡' ?>
+                                </button>
+                            </form>
 
                         </td>
 

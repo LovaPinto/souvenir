@@ -1,0 +1,43 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>{{ categorie.nom }}</h1>
+            <p>Détails de la catégorie de produit.</p>
+        </div>
+        <a
+            class="btn-primary"
+            href="{{ base_url }}{{ base_path }}/{{ categorie.id }}/modifier"
+        >Modifier</a>
+    </section>
+
+    <section class="panel">
+        <h2>Informations</h2>
+        <div class="memory-row">
+            <div class="memory-info">
+                <h3>Description</h3>
+                <p>{{ categorie.description|default('Aucune description.') }}</p>
+            </div>
+        </div>
+        <div class="memory-row">
+            <div class="memory-info">
+                <h3>Produits associés</h3>
+                <p>{{ categorie.nombre_produits }} produit(s)</p>
+            </div>
+        </div>
+        <div class="memory-row">
+            <div class="memory-info">
+                <h3>Date de création</h3>
+                <p>{{ categorie.date_creation }}</p>
+            </div>
+        </div>
+        <div class="form-actions">
+            <a class="btn-secondary" href="{{ base_url }}{{ base_path }}">Retour à la liste</a>
+            <a
+                class="btn-delete"
+                href="{{ base_url }}{{ base_path }}/{{ categorie.id }}/supprimer"
+            >Supprimer</a>
+        </div>
+    </section>
+{% endblock %}
