@@ -1,0 +1,131 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>Commande {{ commande.reference }}</h1>
+            <p>
+                {{ commande.client_prenom }} {{ commande.client_nom }} ·
+                {{ commande.date_commande }} ·
+                <span class="status-badge status-{{ commande.statut }}">
+                    {{ statuts[commande.statut]|default(commande.statut) }}
+                </span>
+            </p>
+        </div>
+        <a class="btn-secondary" href="{{ base_url }}{{ base_path }}">Retour aux commandes</a>
+    </section>
+
+    {% if success %}
+        <div class="alert-success" role="status">{{ success }}</div>
+    {% endif %}
+    {% if error %}
+        <div class="alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <section class="panel">
+        <h2>Client et livraison</h2>
+        <div class="table-container">
+            <table class="data-table">
+                <tbody>
+                <tr><th scope="row">Client</th><td>{{ commande.client_prenom }} {{ commande.client_nom }}</td></tr>
+                <tr><th scope="row">E-mail</th><td>{{ commande.client_email|default('Non renseigné') }}</td></tr>
+                <tr><th scope="row">Téléphone</th><td>{{ commande.client_telephone|default('Non renseigné') }}</td></tr>
+                <tr><th scope="row">Adresse de livraison</th><td>{{ commande.adresse_livraison }}</td></tr>
+                <tr><th scope="row">Créée par</th><td>{{ commande.auteur_prenom ? commande.auteur_prenom ~ ' ' ~ commande.auteur_nom : 'Système' }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Lignes de commande</h2>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Produit</th>
+                    <th scope="col">Prix unitaire figé</th>
+                    <th scope="col">Quantité</th>
+                    <th scope="col">Sous-total</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for ligne in lignes %}
+                    <tr>
+                        <td>
+                            {{ ligne.produit_nom }}
+                            {% if ligne.produit_deleted_at %}
+                                <br><small>Produit supprimé du catalogue</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ ligne.prix_unitaire_ariary }} Ar</td>
+                        <td>{{ ligne.quantite }}</td>
+                        <td>{{ ligne.sous_total }} Ar</td>
+                    </tr>
+                {% else %}
+                    <tr><td class="empty-state" colspan="4">Cette commande ne contient aucune ligne.</td></tr>
+                {% endfor %}
+                </tbody>
+                <tfoot>
+                <tr>
+                    <th scope="row" colspan="3">Total</th>
+                    <td><strong>{{ commande.montant_total }} Ar</strong></td>
+                </tr>
+                </tfoot>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Actions</h2>
+        <div class="table-actions">
+            {% if commande.statut == 'draft' %}
+                <form class="table-action-form" method="post" action="{{ base_url }}{{ base_path }}/{{ commande.id }}/valider">
+                    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                    <button class="btn-primary" type="submit">Valider et décrémenter le stock</button>
+                </form>
+                <a class="btn-delete" href="{{ base_url }}{{ base_path }}/{{ commande.id }}/annuler">Annuler la commande</a>
+            {% elseif commande.statut == 'validated' %}
+                <form class="table-action-form" method="post" action="{{ base_url }}{{ base_path }}/{{ commande.id }}/livrer">
+                    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                    <button class="btn-primary" type="submit">Marquer comme livrée</button>
+                </form>
+                <a class="btn-delete" href="{{ base_url }}{{ base_path }}/{{ commande.id }}/annuler">Annuler et restituer le stock</a>
+            {% elseif commande.statut == 'delivered' %}
+                <p>Cette commande a été livrée. Aucune action supplémentaire n’est disponible.</p>
+            {% else %}
+                <p>Cette commande est annulée. Aucune action supplémentaire n’est disponible.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Historique de la commande</h2>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Ancien statut</th>
+                    <th scope="col">Nouveau statut</th>
+                    <th scope="col">Auteur</th>
+                    <th scope="col">Commentaire</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for entree in historique %}
+                    <tr>
+                        <td>{{ entree.date_changement }}</td>
+                        <td>{{ entree.statut_precedent ? statuts[entree.statut_precedent]|default(entree.statut_precedent) : '—' }}</td>
+                        <td>{{ statuts[entree.statut_nouveau]|default(entree.statut_nouveau) }}</td>
+                        <td>{{ entree.utilisateur_prenom ? entree.utilisateur_prenom ~ ' ' ~ entree.utilisateur_nom : 'Système' }}</td>
+                        <td>{{ entree.commentaire|default('—') }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td class="empty-state" colspan="5">Aucun historique enregistré.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

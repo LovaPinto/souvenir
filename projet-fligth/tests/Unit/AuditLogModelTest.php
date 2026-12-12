@@ -18,6 +18,16 @@ class AuditLogModelTest extends TestCase
     {
         $this->db = new SimplePdo('sqlite::memory:');
         $this->db->exec(
+            'CREATE TABLE role (
+                id INTEGER PRIMARY KEY,
+                nom TEXT NOT NULL UNIQUE
+            )'
+        );
+        $this->db->exec(
+            "INSERT INTO role (id, nom)
+             VALUES (1, 'USER'), (2, 'ADMIN'), (3, 'GESTIONNAIRE')"
+        );
+        $this->db->exec(
             'CREATE TABLE utilisateur (
                 id INTEGER PRIMARY KEY,
                 nom TEXT NOT NULL,
@@ -93,6 +103,20 @@ class AuditLogModelTest extends TestCase
         ]);
         $this->assertSame('user', $entries[1]['target_type']);
         $this->assertSame('category', $entries[2]['target_type']);
+    }
+
+    public function testRecordsRoleChangesForAnyRoleStoredInDatabase(): void
+    {
+        $this->model->recordRoleChange(1, 2, 'USER', 'GESTIONNAIRE');
+
+        $stmt = $this->db->query(
+            'SELECT details FROM "AuditLog" WHERE action = \'role_changed\''
+        );
+        $this->assertNotFalse($stmt);
+        $this->assertSame(
+            ['old_role' => 'USER', 'new_role' => 'GESTIONNAIRE'],
+            json_decode((string) $stmt->fetchColumn(), true, 512, JSON_THROW_ON_ERROR)
+        );
     }
 
     public function testFiltersEntriesByActionUserAndDateAndPaginates(): void

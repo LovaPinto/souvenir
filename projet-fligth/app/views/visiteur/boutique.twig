@@ -1,0 +1,19 @@
+{% extends 'visiteur/layout.twig' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section class="section shop-section">
+    <div class="container">
+        <div class="section-title">
+            <span>BOUTIQUE</span>
+            <h1>Catalogue des produits</h1>
+            <p>Les produits My Memories seront présentés ici dès que leur gestion sera disponible.</p>
+        </div>
+        <div class="catalogue-notice" role="status">
+            <h2>Catalogue indisponible pour le moment</h2>
+            <p>Cette application ne contient actuellement ni table de produits ni fonctionnalités de gestion du catalogue. Aucun produit fictif n'est affiché. La recherche, les filtres, le tri, la pagination, les détails et la commande nécessitent d'abord cette dépendance.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

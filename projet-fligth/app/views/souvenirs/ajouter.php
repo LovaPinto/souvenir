@@ -1,4 +1,16 @@
-<?php require __DIR__ . '/../layouts/header.php'; ?>
+<?php
+/**
+ * @var array<int, array<string, mixed>> $categories
+ * @var int $categorieId
+ * @var string $csrf
+ * @var string $dateSouvenir
+ * @var string $description
+ * @var string $erreur
+ * @var string $lieu
+ * @var string $titre
+ */
+require __DIR__ . '/../layouts/header.php';
+?>
 
 <section class="page-heading">
 

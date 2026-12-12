@@ -1,0 +1,87 @@
+{% extends 'visiteur/layout.twig' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="container hero-content">
+        <div class="hero-text">
+            <span class="badge">Votre espace personnel</span>
+            <h1>Chaque souvenir mérite <span>d'être conservé.</span></h1>
+            <p>Enregistrez vos moments précieux, organisez vos souvenirs et retrouvez facilement les histoires qui comptent pour vous.</p>
+            <div class="hero-actions">
+                {% if utilisateur %}
+                    <a href="{{ base_url }}dashboard" class="btn btn-primary">Accéder à mon espace</a>
+                {% else %}
+                    <a href="{{ base_url }}inscription" class="btn btn-primary">Commencer maintenant</a>
+                {% endif %}
+                <a href="{{ base_url }}#fonctionnalites" class="btn btn-outline">Découvrir</a>
+            </div>
+        </div>
+        <div class="hero-visual">
+            <div class="memory-card">
+                <span class="memory-label">Votre histoire commence ici</span>
+                <div class="memory-icon" aria-hidden="true">♡</div>
+                <h2>Mes précieux souvenirs</h2>
+                <p>Les petits moments deviennent les plus grands souvenirs.</p>
+                <div class="memory-tags"><span>Famille</span><span>Voyages</span><span>Amis</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="fonctionnalites" class="section">
+    <div class="container">
+        <div class="section-title">
+            <span>FONCTIONNALITÉS</span>
+            <h2>Tout ce dont vous avez besoin</h2>
+            <p>Un espace simple pour conserver et organiser votre histoire.</p>
+        </div>
+        <div class="features-grid">
+            <article class="feature-card"><div class="feature-icon" aria-hidden="true">✎</div><h3>Mes souvenirs</h3><p>Enregistrez et retrouvez les moments importants de votre vie.</p></article>
+            <article class="feature-card"><div class="feature-icon" aria-hidden="true">▤</div><h3>Mes catégories</h3><p>Classez vos souvenirs selon vos centres d'intérêt.</p></article>
+            <article class="feature-card"><div class="feature-icon" aria-hidden="true">♡</div><h3>Mes favoris</h3><p>Retrouvez rapidement vos souvenirs préférés.</p></article>
+            <article class="feature-card"><div class="feature-icon" aria-hidden="true">↻</div><h3>Corbeille</h3><p>Restaurez vos souvenirs supprimés par erreur.</p></article>
+            <article class="feature-card"><div class="feature-icon" aria-hidden="true">⌕</div><h3>Recherche</h3><p>Retrouvez facilement un souvenir grâce à la recherche et aux filtres.</p></article>
+            <article class="feature-card"><div class="feature-icon" aria-hidden="true">♙</div><h3>Espace personnel</h3><p>Un espace individuel destiné à vos souvenirs personnels.</p></article>
+        </div>
+    </div>
+</section>
+
+<section class="section steps-section">
+    <div class="container">
+        <div class="section-title"><span>SIMPLICITÉ</span><h2>Comment ça marche ?</h2></div>
+        <div class="steps-grid">
+            <article class="step-card"><div class="step-number">1</div><h3>Créez votre compte</h3><p>Inscrivez-vous pour accéder à votre espace personnel.</p></article>
+            <article class="step-card"><div class="step-number">2</div><h3>Ajoutez vos souvenirs</h3><p>Enregistrez vos moments et organisez-les par catégorie.</p></article>
+            <article class="step-card"><div class="step-number">3</div><h3>Retrouvez vos moments</h3><p>Consultez vos souvenirs quand vous le souhaitez.</p></article>
+        </div>
+    </div>
+</section>
+
+<section id="a-propos" class="section about-section">
+    <div class="container about-content">
+        <span class="badge">À propos</span>
+        <h2>Vos souvenirs, votre histoire.</h2>
+        <p>My Memories est une application conçue pour vous aider à conserver les moments importants de votre vie.</p>
+        <p>Notre objectif est de vous offrir un espace simple et organisé pour enregistrer, classer et retrouver vos souvenirs personnels.</p>
+        {% if utilisateur %}
+            <a href="{{ base_url }}dashboard" class="btn btn-primary">Accéder à mon espace</a>
+        {% else %}
+            <a href="{{ base_url }}inscription" class="btn btn-primary">Créer mon compte</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="cta-section">
+    <div class="container">
+        <h2>Votre histoire commence aujourd'hui.</h2>
+        <p>Créez votre espace et commencez à conserver vos précieux moments.</p>
+        {% if utilisateur %}
+            <a href="{{ base_url }}dashboard" class="btn btn-light">Retrouver mes souvenirs</a>
+        {% else %}
+            <a href="{{ base_url }}inscription" class="btn btn-light">Rejoindre My Memories</a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

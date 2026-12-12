@@ -1,0 +1,49 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>Annuler la commande</h1>
+            <p>{{ commande.reference }} · {{ commande.client_prenom }} {{ commande.client_nom }}</p>
+        </div>
+        <a class="btn-secondary" href="{{ base_url }}{{ base_path }}/{{ commande.id }}">Retour à la commande</a>
+    </section>
+
+    <section class="form-panel">
+        <div class="form-heading">
+            <div class="form-icon danger-icon" aria-hidden="true">!</div>
+            <h2>Confirmer l’annulation</h2>
+            <p>Cette action est définitive pour la commande.</p>
+        </div>
+
+        <div class="delete-message">
+            {% if commande.statut == 'validated' %}
+                <p>
+                    Le stock réservé lors de la validation sera automatiquement restitué
+                    pour chaque produit de la commande.
+                </p>
+            {% else %}
+                <p>
+                    Cette commande est encore au statut brouillon : aucun stock n’a été
+                    décrémenté, aucune restitution n’est nécessaire.
+                </p>
+            {% endif %}
+            <p>Total de la commande : {{ commande.montant_total }} Ar.</p>
+        </div>
+
+        <form method="post" action="{{ base_url }}{{ base_path }}/{{ commande.id }}/annuler">
+            <input type="hidden" name="csrf" value="{{ csrf_token }}">
+            <input type="hidden" name="form_token" value="{{ form_token }}">
+
+            <div class="form-group">
+                <label for="commentaire">Motif d’annulation (facultatif)</label>
+                <textarea id="commentaire" name="commentaire" maxlength="500" rows="3"></textarea>
+            </div>
+
+            <div class="form-actions">
+                <a class="btn-secondary" href="{{ base_url }}{{ base_path }}/{{ commande.id }}">Conserver la commande</a>
+                <button class="btn-danger" type="submit">Annuler la commande</button>
+            </div>
+        </form>
+    </section>
+{% endblock %}

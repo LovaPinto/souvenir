@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Model;
 
+use DomainException;
 use PDO;
+use RuntimeException;
 
 class UtilisateurModel
 {
     /** Statuts considérés comme « actif » (compatibilité données historiques). */
     private const ACTIVE_STATUSES = "('actif', 'active')";
+
+    public const ROLE_GESTIONNAIRE = 'GESTIONNAIRE';
 
     private PDO $db;
 
@@ -87,7 +91,7 @@ class UtilisateurModel
     /**
      * Lister les utilisateurs avec recherche, filtres et pagination.
      *
-     * @param string $role   ''|'ADMIN'|'USER'
+     * @param string $role   role name, or '' for every role
      * @param string $statut 'tous'|'actif'|'inactif'
      * @return array<int, array<string, mixed>>
      */
@@ -132,7 +136,7 @@ class UtilisateurModel
     /**
      * Compter les utilisateurs correspondant à la recherche et aux filtres.
      *
-     * @param string $role   ''|'ADMIN'|'USER'
+     * @param string $role   role name, or '' for every role
      * @param string $statut 'tous'|'actif'|'inactif'
      */
     public function compterRecherche(
@@ -182,7 +186,7 @@ class UtilisateurModel
 
         $role = strtoupper($role);
 
-        if (in_array($role, ['ADMIN', 'USER'], true)) {
+        if ($role !== '') {
             $conditions[] = 'r.nom = :role';
             $params[':role'] = $role;
         }
@@ -268,7 +272,7 @@ class UtilisateurModel
         ?string $motDePasseHash = null
     ): bool {
         $role = strtoupper($role);
-        if (!in_array($role, ['USER', 'ADMIN'], true)) {
+        if (!$this->roleExiste($role)) {
             throw new \InvalidArgumentException('Rôle invalide.');
         }
 
@@ -362,6 +366,38 @@ class UtilisateurModel
         return (int) $stmt->fetchColumn() > 0;
     }
 
+    public function roleExiste(string $nom): bool
+    {
+        $statement = $this->db->prepare(
+            'SELECT COUNT(*) FROM role WHERE nom = :nom'
+        );
+        $statement->execute([':nom' => $nom]);
+
+        return (int) $statement->fetchColumn() > 0;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function getRoles(): array
+    {
+        $statement = $this->db->query('SELECT nom FROM role ORDER BY nom ASC');
+        if ($statement === false) {
+            throw new RuntimeException('Impossible de charger les rôles.');
+        }
+
+        $roles = [];
+        foreach ($statement->fetchAll(PDO::FETCH_COLUMN) as $role) {
+            if (!is_string($role)) {
+                throw new RuntimeException('Un rôle en base de données est invalide.');
+            }
+
+            $roles[] = $role;
+        }
+
+        return $roles;
+    }
+
     /**
      * Créer un utilisateur avec le rôle USER par défaut.
      *
@@ -389,8 +425,7 @@ class UtilisateurModel
         string $role
     ): int {
         $role = strtoupper($role);
-
-        if (!in_array($role, ['USER', 'ADMIN'], true)) {
+        if (!in_array($role, ['USER', 'ADMIN'], true) || !$this->roleExiste($role)) {
             throw new \InvalidArgumentException('Rôle invalide.');
         }
 
@@ -413,6 +448,49 @@ class UtilisateurModel
             ':email' => $email,
             ':mot_de_passe' => $motDePasseHash,
             ':role' => $role,
+        ]);
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    /**
+     * Create a new manager account without changing an existing account.
+     *
+     * @throws DomainException When the email is already in use
+     * @throws RuntimeException When the manager role has not been migrated
+     */
+    public function creerGestionnaire(
+        string $nom,
+        string $prenom,
+        string $email,
+        string $motDePasseHash
+    ): int {
+        if ($this->emailExiste($email)) {
+            throw new DomainException('Cet e-mail est déjà utilisé.');
+        }
+
+        $roleStatement = $this->db->prepare(
+            'SELECT id FROM role WHERE nom = :nom LIMIT 1'
+        );
+        $roleStatement->execute([':nom' => self::ROLE_GESTIONNAIRE]);
+        $roleId = $roleStatement->fetchColumn();
+
+        if ($roleId === false) {
+            throw new RuntimeException(
+                'Le rôle GESTIONNAIRE est absent. Appliquez d’abord les migrations.'
+            );
+        }
+
+        $statement = $this->db->prepare(
+            'INSERT INTO utilisateur (nom, prenom, email, mot_de_passe, role_id)
+             VALUES (:nom, :prenom, :email, :mot_de_passe, :role_id)'
+        );
+        $statement->execute([
+            ':nom' => $nom,
+            ':prenom' => $prenom,
+            ':email' => $email,
+            ':mot_de_passe' => $motDePasseHash,
+            ':role_id' => (int) $roleId,
         ]);
 
         return (int) $this->db->lastInsertId();

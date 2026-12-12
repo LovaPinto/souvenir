@@ -1,0 +1,125 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>Gestion des stocks</h1>
+            <p>Entrées, sorties, alertes de rupture et historique des mouvements.</p>
+        </div>
+        <a class="btn-secondary" href="{{ base_url }}{{ base_path }}/mouvements">Historique global des mouvements</a>
+    </section>
+
+    {% if success %}
+        <div class="alert-success" role="status">{{ success }}</div>
+    {% endif %}
+    {% if error %}
+        <div class="alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    {% if alertes.rupture > 0 or alertes.faible > 0 %}
+        <div class="alert-error" role="alert">
+            {{ alertes.rupture }} produit(s) en rupture de stock,
+            {{ alertes.faible }} produit(s) sous le seuil de {{ seuil_stock }} unités.
+        </div>
+    {% endif %}
+
+    <form class="search-form" method="get" action="{{ base_url }}{{ base_path }}">
+        <label for="recherche-stock">Rechercher</label>
+        <input id="recherche-stock" type="search" name="recherche" value="{{ recherche }}" placeholder="Nom du produit ou catégorie">
+        <label for="categorie-stock">Catégorie</label>
+        <select id="categorie-stock" name="categorie">
+            <option value="">Toutes</option>
+            {% for item in categories %}
+                <option value="{{ item.id }}"{% if categorie == item.id %} selected{% endif %}>{{ item.nom }}</option>
+            {% endfor %}
+        </select>
+        <label for="filtre-stock">Niveau de stock</label>
+        <select id="filtre-stock" name="stock">
+            <option value=""{% if stock_filtre == '' %} selected{% endif %}>Tous</option>
+            <option value="rupture"{% if stock_filtre == 'rupture' %} selected{% endif %}>En rupture</option>
+            <option value="faible"{% if stock_filtre == 'faible' %} selected{% endif %}>Stock faible</option>
+            <option value="normal"{% if stock_filtre == 'normal' %} selected{% endif %}>Stock normal</option>
+        </select>
+        <label for="tri-stock">Trier par</label>
+        <select id="tri-stock" name="tri">
+            {% for valeur, libelle in tris %}
+                <option value="{{ valeur }}"{% if tri == valeur %} selected{% endif %}>{{ libelle }}</option>
+            {% endfor %}
+        </select>
+        <label for="taille-page-stock">Par page</label>
+        <select id="taille-page-stock" name="par_page">
+            {% for taille in tailles_page %}
+                <option value="{{ taille }}"{% if par_page == taille %} selected{% endif %}>{{ taille }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn-primary" type="submit">Appliquer</button>
+    </form>
+
+    <section class="panel" aria-label="Niveaux de stock">
+        <p class="result-count">{{ total }} produit(s)</p>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Produit</th>
+                    <th scope="col">Catégorie</th>
+                    <th scope="col">Stock</th>
+                    <th scope="col">État</th>
+                    <th scope="col">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for produit in produits %}
+                    <tr>
+                        <td><strong>{{ produit.nom }}</strong></td>
+                        <td>{{ produit.categorie_nom }}</td>
+                        <td>{{ produit.stock }}</td>
+                        <td>
+                            {% if produit.stock == 0 %}
+                                <span class="status-badge status-cancelled">Rupture</span>
+                            {% elseif produit.stock <= seuil_stock %}
+                                <span class="status-badge status-draft">Stock faible</span>
+                            {% else %}
+                                <span class="status-badge status-validated">Stock normal</span>
+                            {% endif %}
+                        </td>
+                        <td class="table-actions">
+                            <a class="btn-view" href="{{ base_url }}{{ base_path }}/{{ produit.id }}/entree">Entrée</a>
+                            <a class="btn-edit" href="{{ base_url }}{{ base_path }}/{{ produit.id }}/sortie">Sortie</a>
+                            <a class="btn-secondary" href="{{ base_url }}{{ base_path }}/{{ produit.id }}/historique">Historique</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td class="empty-state" colspan="5">
+                            {% if recherche or categorie or stock_filtre %}
+                                Aucun produit ne correspond à ces critères.
+                            {% else %}
+                                Aucun produit enregistré pour le moment.
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if nombre_pages > 1 %}
+            <nav class="pagination" aria-label="Pagination des stocks">
+                {% if lien_precedent %}
+                    <a class="page-link" href="{{ base_url }}{{ base_path }}?{{ lien_precedent }}" aria-label="Page précédente">‹</a>
+                {% endif %}
+                {% for lien in liens_pages %}
+                    <a
+                        class="page-link{% if page == lien.number %} active{% endif %}"
+                        href="{{ base_url }}{{ base_path }}?{{ lien.query }}"
+                        {% if page == lien.number %}aria-current="page"{% endif %}
+                    >{{ lien.number }}</a>
+                {% endfor %}
+                {% if lien_suivant %}
+                    <a class="page-link" href="{{ base_url }}{{ base_path }}?{{ lien_suivant }}" aria-label="Page suivante">›</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

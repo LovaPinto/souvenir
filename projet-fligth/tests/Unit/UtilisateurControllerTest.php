@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\UtilisateurController;
+use App\Utils\AuthContext;
 use App\Utils\Config;
 use App\Utils\DevelopmentEmailOutbox;
 use flight\database\SimplePdo;
@@ -30,7 +31,10 @@ class UtilisateurControllerTest extends TestCase
                 nom TEXT NOT NULL UNIQUE
             )'
         );
-        $this->db->exec("INSERT INTO role (id, nom) VALUES (1, 'USER'), (2, 'ADMIN')");
+        $this->db->exec(
+            "INSERT INTO role (id, nom)
+             VALUES (1, 'USER'), (2, 'ADMIN'), (3, 'GESTIONNAIRE')"
+        );
         $this->db->exec(
             'CREATE TABLE utilisateur (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -86,6 +90,7 @@ class UtilisateurControllerTest extends TestCase
             'test_session_id' => bin2hex(random_bytes(8)),
         ]);
         $this->session->set('utilisateur_csrf', 'csrf-token-test');
+        AuthContext::setSession($this->session);
 
         $this->outboxDirectory = sys_get_temp_dir()
             . DIRECTORY_SEPARATOR . 'utilisateur_outbox_' . bin2hex(random_bytes(8));
@@ -257,7 +262,7 @@ class UtilisateurControllerTest extends TestCase
             'nom' => 'Doe',
             'prenom' => 'Jane',
             'email' => 'jane@example.com',
-            'role' => 'ADMIN',
+            'role' => 'GESTIONNAIRE',
             'status' => 'actif',
             'mot_de_passe' => '',
             'confirmation' => '',
@@ -280,7 +285,7 @@ class UtilisateurControllerTest extends TestCase
         $this->assertSame(1, (int) $row['subject_user_id']);
         $this->assertSame('role_changed', $row['action']);
         $this->assertSame(
-            ['old_role' => 'USER', 'new_role' => 'ADMIN'],
+            ['old_role' => 'USER', 'new_role' => 'GESTIONNAIRE'],
             json_decode((string) $row['details'], true, 512, JSON_THROW_ON_ERROR)
         );
     }
@@ -361,5 +366,71 @@ class UtilisateurControllerTest extends TestCase
             $html
         );
         $this->assertStringContainsString('event.preventDefault()', $html);
+        $this->assertStringContainsString('value="GESTIONNAIRE"', $html);
+    }
+
+    public function testModifierCannotChangeConnectedUsersRole(): void
+    {
+        $this->db->exec("
+            INSERT INTO utilisateur
+                (id, nom, prenom, email, mot_de_passe, role_id, status, email_verified_at)
+            VALUES (2, 'Admin', 'Alice', 'admin@example.com', 'hash', 2, 'actif', CURRENT_TIMESTAMP)
+        ");
+        $this->session->set('utilisateur', [
+            'id' => 2,
+            'role' => 'ADMIN',
+        ]);
+        $request = new class ([
+            'csrf' => 'csrf-token-test',
+            'nom' => 'Admin',
+            'prenom' => 'Alice',
+            'email' => 'admin@example.com',
+            'role' => 'GESTIONNAIRE',
+            'status' => 'actif',
+            'mot_de_passe' => '',
+            'confirmation' => '',
+        ]) {
+            /** @var \ArrayObject<string,string> */
+            public $data;
+
+            /**
+             * @param array<string,string> $data
+             */
+            public function __construct(array $data)
+            {
+                $this->data = new \ArrayObject($data);
+            }
+        };
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['request', 'redirect'])
+            ->onlyMethods(['get'])
+            ->getMock();
+        $app->method('request')->willReturn($request);
+        $app->method('get')->willReturn('/');
+        $app->expects($this->never())->method('redirect');
+
+        ob_start();
+        try {
+            (new UtilisateurController(
+                $app,
+                $this->db,
+                $this->session,
+                $this->emailOutbox()
+            ))->mettreAJour('2');
+            $html = (string) ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+
+        $this->assertStringContainsString(
+            'Vous ne pouvez pas modifier votre propre rôle.',
+            $html
+        );
+        $role = $this->db->query(
+            'SELECT r.nom FROM utilisateur u JOIN role r ON r.id = u.role_id WHERE u.id = 2'
+        );
+        $this->assertNotFalse($role);
+        $this->assertSame('ADMIN', $role->fetchColumn());
     }
 }

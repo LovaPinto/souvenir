@@ -1,0 +1,53 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>{{ heading }}</h1>
+            <p>Stock actuel : {{ produit.stock }} unité(s) · seuil d’alerte {{ seuil_stock }}.</p>
+        </div>
+        <a class="btn-secondary" href="{{ base_url }}{{ base_path }}">Retour aux stocks</a>
+    </section>
+
+    {% if erreurs.general %}
+        <div class="alert-error" role="alert">{{ erreurs.general }}</div>
+    {% endif %}
+
+    <section class="form-panel">
+        <div class="form-heading">
+            <div class="form-icon" aria-hidden="true">▤</div>
+            <h2>{{ produit.nom }}</h2>
+            <p>
+                {% if type == 'entree' %}
+                    Une entrée augmente le stock et crée un mouvement historisé.
+                {% else %}
+                    Une sortie réduit le stock ; le stock ne peut jamais devenir négatif.
+                {% endif %}
+            </p>
+        </div>
+
+        <form method="post" action="{{ base_url }}{{ base_path }}/{{ produit.id }}/{{ type }}">
+            <input type="hidden" name="csrf" value="{{ csrf_token }}">
+            <input type="hidden" name="form_token" value="{{ form_token }}">
+
+            <div class="form-group">
+                <label for="quantite">Quantité <span aria-hidden="true">*</span></label>
+                <input id="quantite" name="quantite" type="number" min="1" max="1000000" value="{{ quantite }}" required>
+                {% if erreurs.quantite %}<small class="field-error">{{ erreurs.quantite }}</small>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="motif">Motif (facultatif)</label>
+                <input id="motif" name="motif" type="text" maxlength="255" value="{{ motif }}" placeholder="Inventaire, casse, réapprovisionnement…">
+                {% if erreurs.motif %}<small class="field-error">{{ erreurs.motif }}</small>{% endif %}
+            </div>
+
+            <div class="form-actions">
+                <a class="btn-secondary" href="{{ base_url }}{{ base_path }}">Annuler</a>
+                <button class="btn-primary" type="submit">
+                    {{ type == 'entree' ? 'Enregistrer l’entrée' : 'Enregistrer la sortie' }}
+                </button>
+            </div>
+        </form>
+    </section>
+{% endblock %}

@@ -39,15 +39,17 @@ class DashboardController
         }
 
         $utilisateurId = (int) $utilisateur['id'];
+        $role = strtoupper((string) ($utilisateur['role'] ?? 'USER'));
+        $filtreUtilisateurId = $role === 'ADMIN' ? null : $utilisateurId;
 
         $souvenirModel = new Souvenir($this->db);
         $categorieModel = new Categorie($this->db);
 
-        $nombreSouvenirs = $souvenirModel->compterTous($utilisateurId);
-        $nombreFavoris = $souvenirModel->compterFavoris($utilisateurId);
+        $nombreSouvenirs = $souvenirModel->compterTous($filtreUtilisateurId);
+        $nombreFavoris = $souvenirModel->compterFavoris($filtreUtilisateurId);
         $nombreCategories = $categorieModel->compter();
-        $souvenirsParCategorie = $souvenirModel->compterParCategorie($utilisateurId);
-        $derniersSouvenirs = $souvenirModel->getDerniers($utilisateurId, 3);
+        $souvenirsParCategorie = $souvenirModel->compterParCategorie($filtreUtilisateurId);
+        $derniersSouvenirs = $souvenirModel->getDerniers($filtreUtilisateurId, 3);
 
         require __DIR__ . '/../views/dashboard/index.php';
     }

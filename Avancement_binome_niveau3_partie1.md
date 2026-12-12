@@ -3,7 +3,7 @@
 > Fichier à remplir au fil du projet et à rendre au format Markdown.
 > Garder la structure telle quelle : remplacer uniquement les champs `…` et cocher les cases `[x]`.
 > L'usage de l'IA est autorisé. Chaque usage se déclare dans la section « Usage de l'IA » et chaque code généré doit être compris, testé et expliqué par les deux membres.
-
+&
 ## Identité du binôme
 
 | Champ | Valeur |
@@ -133,14 +133,14 @@ Les anciens comptes sont considérés comme vérifiés par la migration afin de 
 
 | Test | Résultat attendu | Résultat constaté |
 |---|---|---|
-| Jeton de réinitialisation expiré | Refusé avec un message clair | … |
-| Jeton de réinitialisation déjà utilisé | Refusé | … |
-| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | … |
-| Plusieurs demandes rapprochées | Limite appliquée | … |
-| Accès au journal avec un compte non administrateur | Refus (403) | … |
-| Changement de statut non autorisé par un utilisateur | Refus | … |
+| Jeton de réinitialisation expiré | Refusé avec un message clair | Conforme — test PHPUnit réussi : le jeton expiré est refusé avec « Ce lien est invalide ou expiré. Demandez-en un nouveau. » |
+| Jeton de réinitialisation déjà utilisé | Refusé | Conforme — test PHPUnit réussi : le second usage du jeton est refusé |
+| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | Conforme — test PHPUnit réussi : les adresses connue et inconnue reçoivent le même message |
+| Plusieurs demandes rapprochées | Limite appliquée | Conforme — test PHPUnit réussi : cinq demandes sont acceptées puis la demande suivante est limitée par adresse IP |
+| Accès au journal avec un compte non administrateur | Refus (403) | Non conforme — l'accès est refusé, mais le middleware redirige vers le tableau de bord au lieu de retourner HTTP 403 |
+| Changement de statut non autorisé par un utilisateur | Refus | Conforme — les routes de gestion des utilisateurs sont protégées par `AuthMiddleware` et `AdminMiddleware` ; un utilisateur non administrateur est redirigé |
 
-**Autres tests réalisés :** …
+**Autres tests réalisés :** 13 tests PHPUnit ciblés, 66 assertions au total : réinitialisation du mot de passe, limitation des demandes, accès administrateur, contrôle du journal et mise à jour des utilisateurs.
 
 ---
 
@@ -149,9 +149,9 @@ Les anciens comptes sont considérés comme vérifiés par la migration afin de 
 - [ ] Dépôt Git propre, avec un historique de commits lisible
 - [ ] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
 - [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
+- [x] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit : https://github.com/LovaPinto/souvenir/commit/870fd5ef46fc94aefbb90bc4e1f0db034e7ebd93**
 
 ---
 
@@ -192,8 +192,8 @@ Une ligne par séance de travail.
 
 **Points réussis :** …
 
-**Difficultés principales :** …
+**Difficultés principales :** ecriture de code(syntaxe) ,  
 
-**Notion de sécurité mieux comprise après cette partie, expliquée avec les mots du binôme :** …
+**Notion de sécurité mieux comprise après cette partie, expliquée avec les mots du binôme :** beaucoup de verification a faire en utilisa 
 
 **Points à reprendre avec l'enseignant :** …

@@ -20,8 +20,9 @@ class CategorieModelTest extends TestCase
         $this->db->exec(
             "CREATE TABLE categorie (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                nom TEXT NOT NULL COLLATE NOCASE UNIQUE,
-                date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                nom TEXT NOT NULL COLLATE NOCASE,
+                date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE (nom)
             )"
         );
         $this->db->exec(
@@ -46,13 +47,14 @@ class CategorieModelTest extends TestCase
              VALUES (?, ?, ?)'
         );
         $insert->execute([$familleId, 1, null]);
+        $insert->execute([$familleId, 2, null]);
         $insert->execute([$familleId, 1, '2026-01-01']);
 
         $rows = $this->model->getAll();
 
         $this->assertCount(1, $rows);
         $this->assertSame('Famille', $rows[0]['nom']);
-        $this->assertSame(1, (int) $rows[0]['nombre_souvenirs']);
+        $this->assertSame(2, (int) $rows[0]['nombre_souvenirs']);
     }
 
     public function testAjouterRejectsDuplicateName(): void
@@ -142,5 +144,15 @@ class CategorieModelTest extends TestCase
 
         $this->assertTrue($this->model->supprimer($id));
         $this->assertNull($this->model->getById($id));
+    }
+
+    public function testCategoriesAreGlobalAndUniqueAcrossUsers(): void
+    {
+        $this->model->ajouter('Famille');
+
+        $this->assertSame(1, $this->model->compter());
+        $this->assertSame(['Famille'], array_column($this->model->getAll(), 'nom'));
+        $this->expectException(PDOException::class);
+        $this->model->ajouter('FAMILLE');
     }
 }

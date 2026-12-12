@@ -6,16 +6,18 @@ namespace App\Controller;
 
 use App\Model\Categorie;
 use App\Model\AuditLogModel;
+use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
 use PDO;
 use PDOException;
+use RuntimeException;
 
 class CategorieController
 {
+    private SimplePdo $db;
     private Categorie $model;
     private AuditLogModel $auditLog;
-    private PDO $db;
     private Session $session;
     private Engine $app;
 
@@ -23,27 +25,21 @@ class CategorieController
     // CONSTRUCTEUR
     // ==========================================
 
-    public function __construct(Engine $app, Session $session)
+    public function __construct(Engine $app, Session $session, SimplePdo $db)
     {
         $this->app = $app;
         $this->session = $session;
 
-        // Autoriser uniquement les tests locaux
-        if (
-            PHP_SAPI !== 'cli-server' ||
-            !in_array(
-                $_SERVER['REMOTE_ADDR'] ?? '',
-                ['127.0.0.1', '::1'],
-                true
-            )
-        ) {
-            http_response_code(403);
-            exit('Accès interdit.');
+        $utilisateur = $session->get('utilisateur');
+        $identifiant = is_array($utilisateur)
+            ? filter_var($utilisateur['id'] ?? null, FILTER_VALIDATE_INT)
+            : false;
+
+        if (!is_int($identifiant) || $identifiant < 1) {
+            throw new RuntimeException('Authentification requise.');
         }
 
-        // Connexion à SQLite3
-        $db = new PDO(
-        'sqlite:' . __DIR__ . '/../database/database.sqlite');
+        $this->db = $db;
 
         $db->setAttribute(
             PDO::ATTR_ERRMODE,
@@ -52,7 +48,6 @@ class CategorieController
 
         $db->exec('PRAGMA foreign_keys = ON');
 
-        $this->db = $db;
         $this->model = new Categorie($db);
         $this->auditLog = new AuditLogModel($db);
     }
@@ -143,7 +138,9 @@ class CategorieController
     {
         $nom = $_POST['nom'] ?? '';
 
-        return is_string($nom) ? trim($nom) : '';
+        return is_string($nom)
+            ? trim($nom)
+            : '';
     }
 
     // ==========================================
@@ -153,12 +150,10 @@ class CategorieController
     private function validerNom(string $nom): string
     {
         if ($nom === '') {
-
             return 'Veuillez saisir le nom de la catégorie.';
         }
 
         if (mb_strlen($nom) > 100) {
-
             return 'Le nom ne doit pas dépasser 100 caractères.';
         }
 
@@ -249,9 +244,13 @@ class CategorieController
 
             try {
 
-                $this->model->ajouter($nom);
+                $resultat = $this->model->ajouter($nom);
 
-                $this->redirection('ajout');
+                if ($resultat) {
+                    $this->redirection('ajout');
+                }
+
+                $erreur = 'Impossible d’ajouter la catégorie.';
 
             } catch (PDOException $e) {
 
@@ -270,7 +269,7 @@ class CategorieController
     }
 
     // ==========================================
-    // AFFICHER LE FORMULAIRE DE MODIFICATION
+    // FORMULAIRE DE MODIFICATION
     // ==========================================
 
     public function modifier(int|string $id): void
@@ -315,8 +314,10 @@ class CategorieController
                     $nom
                 );
 
-                if ($resultat || $nom === $categorie['nom']) {
-
+                if (
+                    $resultat ||
+                    $nom === $categorie['nom']
+                ) {
                     $this->redirection('modification');
                 }
 
@@ -339,7 +340,7 @@ class CategorieController
     }
 
     // ==========================================
-    // AFFICHER LA CONFIRMATION DE SUPPRESSION
+    // CONFIRMATION DE SUPPRESSION
     // ==========================================
 
     public function supprimer(int|string $id): void

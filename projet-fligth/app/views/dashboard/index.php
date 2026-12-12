@@ -27,7 +27,11 @@ $palette = ['#416b9b', '#69a68d', '#dba66c', '#b06a8f', '#8a7ac0', '#c0704f'];
         <h1>Tableau de bord</h1>
         <p>
             Bienvenue <?= htmlspecialchars($titrePersonnel, ENT_QUOTES, 'UTF-8'); ?> —
-            voici votre espace personnel (<?= htmlspecialchars($role, ENT_QUOTES, 'UTF-8'); ?>).
+            <?php if ($role === 'ADMIN'): ?>
+                voici la vue globale de tous les utilisateurs.
+            <?php else: ?>
+                voici votre espace personnel (<?= htmlspecialchars($role, ENT_QUOTES, 'UTF-8'); ?>).
+            <?php endif; ?>
         </p>
     </div>
 

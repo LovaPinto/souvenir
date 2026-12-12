@@ -9,6 +9,7 @@ use App\Model\AuditLogModel;
 use App\Model\EmailVerificationModel;
 use App\Model\PasswordResetModel;
 use App\Model\UtilisateurModel;
+use App\Utils\CsrfToken;
 use App\Utils\DevelopmentEmailOutbox;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -28,6 +29,9 @@ class AuthController
     /** @var LoginTentativeModel */
     private $tentativeModel;
 
+    /** @var CsrfToken */
+    private $csrfToken;
+
     /** @var PasswordResetModel */
     private $passwordResetModel;
 
@@ -44,10 +48,12 @@ class AuthController
         Engine $app,
         SimplePdo $db,
         Session $session,
+        CsrfToken $csrfToken,
         DevelopmentEmailOutbox $emailOutbox
     ) {
         $this->app = $app;
         $this->session = $session;
+        $this->csrfToken = $csrfToken;
         $this->utilisateurModel = new UtilisateurModel($db);
         $this->tentativeModel = new LoginTentativeModel($db);
         $this->passwordResetModel = new PasswordResetModel($db);
@@ -63,6 +69,7 @@ class AuthController
     public function showLogin(): void
     {
         $verificationMessage = $this->session->get('email_verification_message');
+        $verificationUrl = $this->session->get('email_verification_url');
         $success = $this->session->get('password_reset_success');
         if (is_string($verificationMessage) && $verificationMessage !== '') {
             $success = $verificationMessage;
@@ -74,12 +81,15 @@ class AuthController
             'success' => $success,
             'verification_needed' => $this->session->get('email_verification_needed') === true,
             'verification_csrf' => $this->emailVerificationCsrfToken(),
+            'csrf_token' => $this->csrfToken->generate(),
+            'verification_url' => is_string($verificationUrl) ? $verificationUrl : '',
         ]);
 
         $this->session->delete('login_error');
         $this->session->delete('password_reset_success');
         $this->session->delete('email_verification_message');
         $this->session->delete('email_verification_needed');
+        $this->session->delete('email_verification_url');
     }
 
     public function showPasswordResetRequest(): void
@@ -240,7 +250,7 @@ class AuthController
         $this->app->render('register', [
             'title' => 'Inscription',
             'error' => $this->session->get('register_error'),
-            'csrf' => $this->emailVerificationCsrfToken(),
+            'csrf_token' => $this->csrfToken->generate(),
         ]);
 
         $this->session->delete('register_error');
@@ -252,11 +262,13 @@ class AuthController
 
     public function register(): void
     {
-        if (!$this->verifyEmailVerificationCsrf()) {
+        $request = $this->app->request();
+
+        if (!$this->csrfToken->isValid($request->data['csrf'] ?? null)) {
+            $this->session->set('register_error', 'Formulaire invalide. Rechargez la page et réessayez.');
+            $this->app->redirect($this->baseUrl() . 'inscription');
             return;
         }
-
-        $request = $this->app->request();
 
         $nom = trim((string) ($request->data['nom'] ?? ''));
         $prenom = trim((string) ($request->data['prenom'] ?? ''));
@@ -299,8 +311,9 @@ class AuthController
 
         // Création de l'utilisateur avec le rôle USER par défaut
         $userId = $this->utilisateurModel->creer($nom, $prenom, $email, $motDePasseHash);
-        $this->envoyerLienVerification($userId, $email);
+        $verificationUrl = $this->envoyerLienVerification($userId, $email);
 
+        $this->session->set('email_verification_url', $verificationUrl);
         $this->session->set(
             'email_verification_message',
             'Votre compte est créé. Vérifiez votre adresse e-mail avant de vous connecter.'
@@ -315,6 +328,12 @@ class AuthController
     public function login(): void
     {
         $request = $this->app->request();
+
+        if (!$this->csrfToken->isValid($request->data['csrf'] ?? null)) {
+            $this->session->set('login_error', 'Formulaire invalide. Rechargez la page et réessayez.');
+            $this->app->redirect('/login');
+            return;
+        }
 
         $email = strtolower(trim((string) ($request->data['email'] ?? '')));
         $password = (string) ($request->data['mot_de_passe'] ?? '');
@@ -362,10 +381,21 @@ class AuthController
 
         if ($utilisateur['email_verified_at'] === null) {
             $this->auditLog->recordFailedLogin((int) $utilisateur['id']);
-            $this->session->set(
-                'login_error',
-                'Veuillez vérifier votre adresse e-mail avant de vous connecter.'
-            );
+            $this->session->delete('email_verification_url');
+
+            if ($this->emailVerificationModel->registerRequest($ip)) {
+                $verificationUrl = $this->envoyerLienVerification(
+                    (int) $utilisateur['id'],
+                    (string) $utilisateur['email']
+                );
+                $this->session->set('email_verification_url', $verificationUrl);
+            } else {
+                $this->session->set(
+                    'login_error',
+                    'Trop de demandes de vérification. Réessayez dans 15 minutes.'
+                );
+            }
+
             $this->session->set('email_verification_needed', true);
             $this->app->redirect($loginUrl);
             return;
@@ -390,7 +420,13 @@ class AuthController
         // Redirection selon le rôle : les admins vont au tableau de bord,
         // les utilisateurs standards vers les souvenirs.
         $role = strtoupper((string) ($utilisateur['role'] ?? 'USER'));
-        $destination = $role === 'ADMIN' ? 'dashboard' : 'souvenirs';
+        if ($role === UtilisateurModel::ROLE_GESTIONNAIRE) {
+            $destination = 'gestionnaire';
+        } elseif ($role === 'ADMIN') {
+            $destination = 'dashboard';
+        } else {
+            $destination = 'souvenirs';
+        }
 
         $this->app->redirect($this->baseUrl() . $destination);
     }
@@ -474,10 +510,17 @@ class AuthController
 
     public function logout(): void
     {
+        $request = $this->app->request();
+
+        if (!$this->csrfToken->isValid($request->data['csrf'] ?? null)) {
+            $this->app->halt(403, 'Formulaire invalide.');
+            return;
+        }
+
         $this->session->clear();
         $this->session->regenerate(true);
 
-        $this->app->redirect($this->baseUrl() . 'login');
+        $this->app->redirect('/');
     }
 
     // =================================
@@ -553,7 +596,7 @@ class AuthController
         return true;
     }
 
-    private function envoyerLienVerification(int $userId, string $email): void
+    private function envoyerLienVerification(int $userId, string $email): string
     {
         $token = bin2hex(random_bytes(32));
         $expiresAt = gmdate('Y-m-d H:i:s', time() + 1800);
@@ -568,6 +611,8 @@ class AuthController
             . 'email-verifier?token='
             . rawurlencode($token);
         $this->emailOutbox->deliverEmailVerification($email, $verificationUrl, $expiresAt);
+
+        return $verificationUrl;
     }
 
     private function verifyCsrf(): bool

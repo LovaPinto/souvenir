@@ -6,11 +6,14 @@ namespace Tests\Unit;
 
 use App\Controller\AuthController;
 use App\Utils\Config;
+use App\Utils\CsrfToken;
 use App\Utils\DevelopmentEmailOutbox;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
 use PHPUnit\Framework\TestCase;
+use Twig\Environment;
+use Twig\Loader\FilesystemLoader;
 
 class EmailVerificationControllerTest extends TestCase
 {
@@ -124,6 +127,37 @@ class EmailVerificationControllerTest extends TestCase
         $this->assertNotFalse($token);
         $this->assertSame(hash('sha256', $rawToken), $token->fetchColumn());
         $this->assertIsString($this->session->get('email_verification_message'));
+        $this->assertSame(
+            $message['verification_url'],
+            $this->session->get('email_verification_url')
+        );
+    }
+
+    public function testLoginPageDisplaysDevelopmentVerificationLink(): void
+    {
+        $verificationUrl = 'http://localhost/email-verifier?token=development-token';
+        $viewsPath = dirname(__DIR__, 2)
+            . DIRECTORY_SEPARATOR . 'app'
+            . DIRECTORY_SEPARATOR . 'views';
+        $twig = new Environment(new FilesystemLoader($viewsPath));
+
+        $html = $twig->render('login.twig', [
+            'title' => 'Connexion',
+            'error' => '',
+            'success' => '',
+            'verification_needed' => true,
+            'verification_csrf' => '',
+            'verification_url' => $verificationUrl,
+            'csp_nonce' => 'test-nonce',
+            'base_url' => '/',
+        ]);
+
+        $this->assertStringContainsString(
+            '<a class="verification-link" href="' . $verificationUrl . '">Vérifier mon adresse e-mail</a>',
+            $html
+        );
+        $this->assertStringContainsString($verificationUrl, $html);
+        $this->assertStringNotContainsString('name="mot_de_passe"', $html);
     }
 
     public function testResendReturnsSameMessageForKnownAndUnknownEmails(): void
@@ -165,6 +199,7 @@ class EmailVerificationControllerTest extends TestCase
             $app,
             $this->db,
             $session,
+            new CsrfToken($session),
             new DevelopmentEmailOutbox(
                 new Config(['app' => ['env' => 'development']]),
                 $this->outboxDirectory
@@ -178,6 +213,7 @@ class EmailVerificationControllerTest extends TestCase
             'test_mode' => true,
             'test_session_id' => bin2hex(random_bytes(8)),
         ]);
+        $session->set('auth_csrf', 'csrf-token-test');
         $session->set('email_verification_csrf', 'csrf-token-test');
 
         return $session;

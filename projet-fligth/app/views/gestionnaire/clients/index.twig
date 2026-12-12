@@ -1,0 +1,123 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>Gestion des clients</h1>
+            <p>Consultez les clients, leurs coordonnées et leurs commandes.</p>
+        </div>
+        <a class="btn-primary" href="{{ base_url }}{{ base_path }}/ajouter">Ajouter un client</a>
+    </section>
+
+    {% if success %}
+        <div class="alert-success" role="status">{{ success }}</div>
+    {% endif %}
+    {% if error %}
+        <div class="alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form class="search-form" method="get" action="{{ base_url }}{{ base_path }}">
+        <label for="recherche-client">Rechercher</label>
+        <input
+            id="recherche-client"
+            type="search"
+            name="recherche"
+            value="{{ recherche }}"
+            placeholder="Nom, e-mail, téléphone, ville"
+        >
+        <label for="filtre-client">Commandes</label>
+        <select id="filtre-client" name="filtre">
+            <option value="tous"{% if filtre == 'tous' %} selected{% endif %}>Tous les clients</option>
+            <option value="avec_commandes"{% if filtre == 'avec_commandes' %} selected{% endif %}>Avec commandes</option>
+            <option value="sans_commandes"{% if filtre == 'sans_commandes' %} selected{% endif %}>Sans commande</option>
+        </select>
+        <label for="tri-client">Trier par</label>
+        <select id="tri-client" name="tri">
+            {% for valeur, libelle in tris %}
+                <option value="{{ valeur }}"{% if tri == valeur %} selected{% endif %}>{{ libelle }}</option>
+            {% endfor %}
+        </select>
+        <label for="taille-page-client">Par page</label>
+        <select id="taille-page-client" name="par_page">
+            {% for taille in tailles_page %}
+                <option value="{{ taille }}"{% if par_page == taille %} selected{% endif %}>{{ taille }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn-primary" type="submit">Appliquer</button>
+    </form>
+
+    <section class="panel" aria-label="Liste des clients">
+        <p class="result-count">
+            {{ total }} client(s)
+            {% if recherche %}pour « {{ recherche }} »{% endif %}
+        </p>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Client</th>
+                    <th scope="col">Coordonnées</th>
+                    <th scope="col">Commandes</th>
+                    <th scope="col">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for client in clients %}
+                    <tr>
+                        <td>
+                            <strong>{{ client.prenom }} {{ client.nom }}</strong>
+                            {% if client.ville %}
+                                <br><small>{{ client.ville }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if client.email %}{{ client.email }}<br>{% endif %}
+                            {% if client.telephone %}{{ client.telephone }}<br>{% endif %}
+                            <small>{{ client.adresse }}</small>
+                        </td>
+                        <td>
+                            {{ client.nombre_commandes }} au total
+                            {% if client.commandes_en_cours %}
+                                <br><span class="count-badge">{{ client.commandes_en_cours }} en cours</span>
+                            {% endif %}
+                        </td>
+                        <td class="table-actions">
+                            <a class="btn-view" href="{{ base_url }}{{ base_path }}/{{ client.id }}">Détails</a>
+                            <a class="btn-edit" href="{{ base_url }}{{ base_path }}/{{ client.id }}/modifier">Modifier</a>
+                            <a class="btn-delete" href="{{ base_url }}{{ base_path }}/{{ client.id }}/supprimer">Supprimer</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td class="empty-state" colspan="4">
+                            {% if recherche %}
+                                Aucun client ne correspond à cette recherche.
+                            {% else %}
+                                Aucun client enregistré pour le moment.
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if nombre_pages > 1 %}
+            <nav class="pagination" aria-label="Pagination des clients">
+                {% if lien_precedent %}
+                    <a class="page-link" href="{{ base_url }}{{ base_path }}?{{ lien_precedent }}" aria-label="Page précédente">‹</a>
+                {% endif %}
+                {% for lien in liens_pages %}
+                    <a
+                        class="page-link{% if page == lien.number %} active{% endif %}"
+                        href="{{ base_url }}{{ base_path }}?{{ lien.query }}"
+                        {% if page == lien.number %}aria-current="page"{% endif %}
+                    >{{ lien.number }}</a>
+                {% endfor %}
+                {% if lien_suivant %}
+                    <a class="page-link" href="{{ base_url }}{{ base_path }}?{{ lien_suivant }}" aria-label="Page suivante">›</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

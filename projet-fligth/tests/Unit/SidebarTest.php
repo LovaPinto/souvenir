@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Utils\AuthContext;
+use App\Utils\CsrfToken;
 use flight\Session;
 use PHPUnit\Framework\TestCase;
 
 class SidebarTest extends TestCase
 {
+    private ?Session $session = null;
+
     /** @var string|null */
     private $previousRequestUri;
 
@@ -30,17 +33,17 @@ class SidebarTest extends TestCase
 
     private function renderSidebar(string $role): string
     {
-        $session = new Session([
+        $this->session = new Session([
             'test_mode' => true,
             'test_session_id' => bin2hex(random_bytes(8)),
         ]);
-        $session->set('utilisateur', [
+        $this->session->set('utilisateur', [
             'id' => 1,
             'prenom' => 'John',
             'role' => $role,
         ]);
 
-        AuthContext::setSession($session);
+        AuthContext::setSession($this->session);
 
         ob_start();
         require __DIR__ . '/../../app/views/layouts/sidebar.php';
@@ -58,6 +61,20 @@ class SidebarTest extends TestCase
         $this->assertStringContainsString('Mes souvenirs', $html);
         $this->assertStringContainsString('Déconnexion', $html);
         $this->assertStringContainsString('action="/logout"', $html);
+    }
+
+    public function testLogoutFormContainsValidCsrfToken(): void
+    {
+        $html = $this->renderSidebar('USER');
+        self::assertInstanceOf(Session::class, $this->session);
+
+        $token = $this->session->get('auth_csrf');
+        self::assertIsString($token);
+        self::assertStringContainsString(
+            'name="csrf" value="' . htmlspecialchars($token, ENT_QUOTES, 'UTF-8') . '"',
+            $html
+        );
+        self::assertTrue((new CsrfToken($this->session))->isValid($token));
     }
 
     public function testAdminSidebarKeepsDashboardAndCategories(): void

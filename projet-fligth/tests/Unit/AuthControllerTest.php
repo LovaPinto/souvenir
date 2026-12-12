@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Controller\AuthController;
 use App\Utils\Config;
+use App\Utils\CsrfToken;
 use App\Utils\DevelopmentEmailOutbox;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -14,6 +15,17 @@ use PHPUnit\Framework\TestCase;
 
 class AuthControllerTest extends TestCase
 {
+    private function csrfToken(): CsrfToken
+    {
+        $csrfToken = $this->getMockBuilder(CsrfToken::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+        $csrfToken->method('generate')->willReturn('csrf-token');
+        $csrfToken->method('isValid')->willReturn(true);
+
+        return $csrfToken;
+    }
+
     private function createAuditLogTable(SimplePdo $db): void
     {
         $db->exec(
@@ -39,6 +51,8 @@ class AuthControllerTest extends TestCase
 
     public function testShowLoginRendersLoginView(): void
     {
+        $verificationUrl = 'http://localhost/email-verifier?token=development-token';
+
         // render() is a mapped Engine method (via __call), not a real method
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
@@ -49,11 +63,13 @@ class AuthControllerTest extends TestCase
             ->method('render')
             ->with(
                 'login',
-                $this->callback(static function (array $data): bool {
+                $this->callback(static function (array $data) use ($verificationUrl): bool {
                     return array_key_exists('title', $data)
                         && array_key_exists('error', $data)
                         && array_key_exists('success', $data)
-                        && array_key_exists('verification_csrf', $data);
+                        && array_key_exists('verification_csrf', $data)
+                        && array_key_exists('csrf_token', $data)
+                        && $data['verification_url'] === $verificationUrl;
                 })
             );
 
@@ -61,21 +77,26 @@ class AuthControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
 
-        $session->method('get')->willReturn(null);
-        $session->expects($this->exactly(4))
+        $session->method('get')->willReturnCallback(
+            static function (string $key) use ($verificationUrl) {
+                return $key === 'email_verification_url' ? $verificationUrl : null;
+            }
+        );
+        $session->expects($this->exactly(5))
             ->method('delete')
             ->withConsecutive(
                 ['login_error'],
                 ['password_reset_success'],
                 ['email_verification_message'],
-                ['email_verification_needed']
+                ['email_verification_needed'],
+                ['email_verification_url']
             );
 
         $db = $this->getMockBuilder(SimplePdo::class)
             ->disableOriginalConstructor()
             ->getMock();
 
-        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
+        $controller = new AuthController($app, $db, $session, $this->csrfToken(), $this->emailOutbox());
         $controller->showLogin();
     }
 
@@ -93,7 +114,7 @@ class AuthControllerTest extends TestCase
                 $this->callback(static function (array $data): bool {
                     return array_key_exists('title', $data)
                         && array_key_exists('error', $data)
-                        && array_key_exists('csrf', $data);
+                        && array_key_exists('csrf_token', $data);
                 })
             );
 
@@ -110,7 +131,7 @@ class AuthControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
 
-        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
+        $controller = new AuthController($app, $db, $session, $this->csrfToken(), $this->emailOutbox());
         $controller->showRegister();
     }
 
@@ -160,7 +181,7 @@ class AuthControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
 
-        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
+        $controller = new AuthController($app, $db, $session, $this->csrfToken(), $this->emailOutbox());
         $controller->register();
     }
 
@@ -246,7 +267,7 @@ class AuthControllerTest extends TestCase
             ->method('redirect')
             ->with('/souvenirs');
 
-        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
+        $controller = new AuthController($app, $db, $session, $this->csrfToken(), $this->emailOutbox());
         $controller->login();
     }
 
@@ -314,7 +335,7 @@ class AuthControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
 
-        (new AuthController($app, $db, $session, $this->emailOutbox()))->login();
+        (new AuthController($app, $db, $session, $this->csrfToken(), $this->emailOutbox()))->login();
 
         $entry = $db->query('SELECT * FROM "AuditLog"');
         $this->assertNotFalse($entry);
@@ -359,6 +380,24 @@ class AuthControllerTest extends TestCase
                 date_tentative TEXT
             )'
         );
+        $db->exec(
+            'CREATE TABLE email_verification_tokens (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                email TEXT NOT NULL,
+                token_hash TEXT NOT NULL UNIQUE,
+                expires_at TEXT NOT NULL,
+                used_at TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+        $db->exec(
+            'CREATE TABLE email_verification_rate_limits (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                requester_ip TEXT NOT NULL,
+                requested_at TEXT NOT NULL
+            )'
+        );
         $this->createAuditLogTable($db);
 
         $request = new class {
@@ -394,14 +433,49 @@ class AuthControllerTest extends TestCase
         $session->expects($this->never())
             ->method('regenerate')
             ->with(true);
+        $session->expects($this->once())
+            ->method('delete')
+            ->with('email_verification_url');
+        $verificationUrl = '';
         $session->expects($this->exactly(2))
             ->method('set')
             ->withConsecutive(
-                ['login_error', 'Veuillez vérifier votre adresse e-mail avant de vous connecter.'],
+                ['email_verification_url', $this->callback(
+                    static function ($url) use (&$verificationUrl): bool {
+                        return is_string($url) && $url === $verificationUrl;
+                    }
+                )],
                 ['email_verification_needed', true]
             );
 
-        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
+        $emailOutbox = $this->getMockBuilder(DevelopmentEmailOutbox::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['deliverEmailVerification'])
+            ->getMock();
+        $emailOutbox->expects($this->once())
+            ->method('deliverEmailVerification')
+            ->with(
+                'unverified@example.com',
+                $this->callback(
+                    static function ($url) use (&$verificationUrl): bool {
+                        if (
+                            !is_string($url)
+                            || preg_match(
+                                '~\A/email-verifier\?token=[a-f0-9]{64}\z~',
+                                $url
+                            ) !== 1
+                        ) {
+                            return false;
+                        }
+
+                        $verificationUrl = $url;
+                        return true;
+                    }
+                ),
+                $this->isType('string')
+            );
+
+        $controller = new AuthController($app, $db, $session, $this->csrfToken(), $emailOutbox);
         $controller->login();
 
         $auditEntry = $db->query(
@@ -481,7 +555,7 @@ class AuthControllerTest extends TestCase
             ->method('redirect')
             ->with('/dashboard');
 
-        $controller = new AuthController($app, $db, $session, $this->emailOutbox());
+        $controller = new AuthController($app, $db, $session, $this->csrfToken(), $this->emailOutbox());
         $controller->login();
     }
 }

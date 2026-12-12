@@ -1,0 +1,90 @@
+{% extends "gestionnaire/layout.twig" %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <h1>Historique des mouvements de stock</h1>
+            <p>Toutes les entrées et sorties, y compris celles générées par les commandes.</p>
+        </div>
+        <a class="btn-secondary" href="{{ base_url }}{{ base_path }}">Retour aux stocks</a>
+    </section>
+
+    <form class="search-form" method="get" action="{{ base_url }}{{ base_path }}/mouvements">
+        <label for="recherche-mouvement">Rechercher</label>
+        <input id="recherche-mouvement" type="search" name="recherche" value="{{ recherche }}" placeholder="Produit ou motif">
+        <label for="produit-mouvement">Produit</label>
+        <select id="produit-mouvement" name="produit">
+            <option value="">Tous les produits</option>
+            {% for produit in produits %}
+                <option value="{{ produit.id }}"{% if produit_id == produit.id %} selected{% endif %}>{{ produit.nom }}</option>
+            {% endfor %}
+        </select>
+        <label for="type-global-mouvement">Type</label>
+        <select id="type-global-mouvement" name="type">
+            <option value=""{% if type == '' %} selected{% endif %}>Tous</option>
+            <option value="entree"{% if type == 'entree' %} selected{% endif %}>Entrées</option>
+            <option value="sortie"{% if type == 'sortie' %} selected{% endif %}>Sorties</option>
+        </select>
+        <label for="taille-page-global-mouvement">Par page</label>
+        <select id="taille-page-global-mouvement" name="par_page">
+            {% for taille in tailles_page %}
+                <option value="{{ taille }}"{% if par_page == taille %} selected{% endif %}>{{ taille }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn-primary" type="submit">Appliquer</button>
+    </form>
+
+    <section class="panel">
+        <p class="result-count">{{ total }} mouvement(s)</p>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Produit</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Quantité</th>
+                    <th scope="col">Avant</th>
+                    <th scope="col">Après</th>
+                    <th scope="col">Commande</th>
+                    <th scope="col">Motif</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for mouvement in mouvements %}
+                    <tr>
+                        <td>{{ mouvement.date_mouvement }}</td>
+                        <td>{{ mouvement.produit_nom }}</td>
+                        <td>{{ mouvement.type == 'entree' ? 'Entrée' : 'Sortie' }}</td>
+                        <td>{{ mouvement.quantite }}</td>
+                        <td>{{ mouvement.stock_avant }}</td>
+                        <td>{{ mouvement.stock_apres }}</td>
+                        <td>{{ mouvement.commande_reference|default('—') }}</td>
+                        <td>{{ mouvement.motif|default('—') }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td class="empty-state" colspan="8">Aucun mouvement de stock enregistré.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if nombre_pages > 1 %}
+            <nav class="pagination" aria-label="Pagination de l’historique des mouvements">
+                {% if lien_precedent %}
+                    <a class="page-link" href="{{ base_url }}{{ base_path }}/mouvements?{{ lien_precedent }}" aria-label="Page précédente">‹</a>
+                {% endif %}
+                {% for lien in liens_pages %}
+                    <a
+                        class="page-link{% if page == lien.number %} active{% endif %}"
+                        href="{{ base_url }}{{ base_path }}/mouvements?{{ lien.query }}"
+                        {% if page == lien.number %}aria-current="page"{% endif %}
+                    >{{ lien.number }}</a>
+                {% endfor %}
+                {% if lien_suivant %}
+                    <a class="page-link" href="{{ base_url }}{{ base_path }}/mouvements?{{ lien_suivant }}" aria-label="Page suivante">›</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}
