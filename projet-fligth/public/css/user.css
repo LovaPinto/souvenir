@@ -155,6 +155,81 @@ a {
     gap: 15px;
 }
 
+.notification-bell {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #eef3fa;
+    color: var(--blue);
+    text-decoration: none;
+    font-size: 19px;
+}
+
+.notification-bell:hover,
+.notification-bell:focus-visible {
+    background: var(--blue);
+    color: white;
+}
+
+.notification-count {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: #d94141;
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+}
+
+.notification-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+}
+
+.notification-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 16px 18px;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--blue);
+    border-radius: 8px;
+    background: white;
+}
+
+.notification-item.unread {
+    background: #f5f9ff;
+}
+
+.notification-item h3 {
+    margin: 0 0 5px;
+    font-size: 15px;
+}
+
+.notification-item p {
+    margin: 0;
+}
+
+.notification-meta {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 6px;
+}
+
 .avatar {
     width: 40px;
     height: 40px;

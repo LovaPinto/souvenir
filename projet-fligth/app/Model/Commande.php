@@ -397,6 +397,7 @@ class Commande extends ActiveRecord
                 $utilisateurId,
                 'Création de la commande'
             );
+            $this->notifierCommande($commandeId, Notification::TYPE_CONFIRMATION);
 
             $connection->commit();
             return $commandeId;
@@ -418,7 +419,7 @@ class Commande extends ActiveRecord
             }
             if ($commande['statut'] !== self::STATUT_DRAFT) {
                 throw new DomainException(
-                    'Seule une commande au statut brouillon peut être validée.'
+                    'Seule une commande en attente de validation peut être validée.'
                 );
             }
 
@@ -508,6 +509,7 @@ class Commande extends ActiveRecord
                 $utilisateurId,
                 'Commande validée et stock décrémenté'
             );
+            $this->notifierCommande($id, Notification::TYPE_VALIDATION);
 
             $connection->commit();
             return true;
@@ -557,6 +559,7 @@ class Commande extends ActiveRecord
                 $utilisateurId,
                 'Commande livrée'
             );
+            $this->notifierCommande($id, Notification::TYPE_LIVRAISON);
 
             $connection->commit();
             return true;
@@ -647,6 +650,7 @@ class Commande extends ActiveRecord
                     ? trim($commentaire)
                     : 'Commande annulée'
             );
+            $this->notifierCommande($id, Notification::TYPE_ANNULATION);
 
             $connection->commit();
             return true;
@@ -670,7 +674,7 @@ class Commande extends ActiveRecord
     public static function statuts(): array
     {
         return [
-            self::STATUT_DRAFT => 'Brouillon',
+            self::STATUT_DRAFT => 'En attente de validation',
             self::STATUT_VALIDATED => 'Validée',
             self::STATUT_DELIVERED => 'Livrée',
             self::STATUT_CANCELLED => 'Annulée',
@@ -739,6 +743,19 @@ class Commande extends ActiveRecord
              FROM commande WHERE id = :id',
             ['id' => $id]
         );
+    }
+
+    /**
+     * Notifications are secondary to the order workflow: a notification
+     * failure must never cancel a valid order or status change.
+     */
+    private function notifierCommande(int $commandeId, string $type): void
+    {
+        try {
+            (new Notification($this->connection()))->creerPourCommande($commandeId, $type);
+        } catch (Throwable $exception) {
+            error_log('Notification non enregistrée : ' . $exception->getMessage());
+        }
     }
 
     private function enregistrerHistorique(

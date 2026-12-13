@@ -70,7 +70,7 @@
                         <td>{{ commande.client_prenom }} {{ commande.client_nom }}</td>
                         <td>{{ commande.date_commande }}</td>
                         <td>{{ commande.nombre_lignes }}</td>
-                        <td>{{ commande.montant_total }} Ar</td>
+                        <td>{{ commande.montant_total|number_format(0, ',', ' ') }} Ar</td>
                         <td>
                             <span class="status-badge status-{{ commande.statut }}">
                                 {{ statuts[commande.statut]|default(commande.statut) }}

@@ -1,0 +1,65 @@
+{% extends 'utilisateur/layout.twig' %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h1>Notifications</h1>
+        <p>Suivez l’état de vos commandes, de l’enregistrement à la livraison.</p>
+    </div>
+    {% if notifications_non_lues|default(0) > 0 %}
+        <form action="{{ base_url }}notifications/tout-marquer-lues" method="post">
+            <input type="hidden" name="csrf" value="{{ csrf_token }}">
+            <button class="btn-secondary" type="submit">Tout marquer comme lu</button>
+        </form>
+    {% endif %}
+</section>
+
+{% if notifications is empty %}
+    <section class="panel"><p class="empty-state">Vous n’avez aucune notification pour le moment.</p></section>
+{% else %}
+    <section class="panel">
+        <ul class="notification-list">
+            {% for notification in notifications %}
+                <li class="notification-item{% if notification.lue == 0 %} unread{% endif %}">
+                    <div>
+                        <h3>{{ types[notification.type]|default('Notification') }}</h3>
+                        <p>{{ notification.message }}</p>
+                        <p class="notification-meta">
+                            {{ notification.date_creation }}
+                            {% if notification.commande_reference %}
+                                · Commande
+                                <a href="{{ base_url }}mes-commandes/{{ notification.commande_id }}">{{ notification.commande_reference }}</a>
+                            {% endif %}
+                            {% if notification.lue == 1 %} · Lue{% endif %}
+                        </p>
+                    </div>
+                    {% if notification.lue == 0 %}
+                        <form action="{{ base_url }}notifications/{{ notification.id }}/lue" method="post">
+                            <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                            <button class="btn-secondary" type="submit">Marquer comme lu</button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    {% if nombre_pages > 1 %}
+        <nav class="pagination" aria-label="Pagination des notifications">
+            {% if page > 1 %}
+                <a class="btn-secondary" href="{{ base_url }}notifications?{{ liens_pages[0].query }}">Précédent</a>
+            {% endif %}
+            {% for lien in liens_pages %}
+                {% if lien.number == page %}
+                    <span class="btn-primary" aria-current="page">{{ lien.number }}</span>
+                {% else %}
+                    <a class="btn-secondary" href="{{ base_url }}notifications?{{ lien.query }}">{{ lien.number }}</a>
+                {% endif %}
+            {% endfor %}
+            {% if page < nombre_pages %}
+                <a class="btn-secondary" href="{{ base_url }}notifications?page={{ page + 1 }}">Suivant</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% endif %}
+{% endblock %}

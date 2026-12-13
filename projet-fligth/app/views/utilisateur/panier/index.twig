@@ -15,9 +15,13 @@
                 <div class="page-heading">
                     <div>
                         <h2><a href="{{ base_url }}boutique/{{ item.produit.id }}">{{ item.produit.nom }}</a></h2>
-                        <p>{{ item.produit.prix_ariary|number_format(0, ',', ' ') }} Ar · stock {{ item.produit.stock }}</p>
+                        <p>
+                            Prix unitaire : {{ item.produit.prix_ariary|number_format(0, ',', ' ') }} Ar
+                            · Quantité : {{ item.quantite }}
+                            · Stock : {{ item.produit.stock }}
+                        </p>
                     </div>
-                    <strong>{{ item.sous_total|number_format(0, ',', ' ') }} Ar</strong>
+                    <strong>Sous-total : {{ item.sous_total|number_format(0, ',', ' ') }} Ar</strong>
                 </div>
                 {% if not item.disponible %}
                     <div class="alert-error" role="alert">Stock ou disponibilité insuffisants. Corrigez la quantité ou retirez ce produit.</div>

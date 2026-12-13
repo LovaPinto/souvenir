@@ -43,6 +43,14 @@
         <header class="topbar">
             <h2>My Memories</h2>
             <div class="user-info">
+                <a class="notification-bell"
+                   href="{{ base_url }}notifications"
+                   aria-label="Notifications{% if notifications_non_lues|default(0) > 0 %} ({{ notifications_non_lues }} non lues){% endif %}">
+                    <span aria-hidden="true">🔔</span>
+                    {% if notifications_non_lues|default(0) > 0 %}
+                        <span class="notification-count">{{ notifications_non_lues }}</span>
+                    {% endif %}
+                </a>
                 <div class="avatar" aria-hidden="true">
                     {{ utilisateur.prenom|default('U')|first|upper }}
                 </div>

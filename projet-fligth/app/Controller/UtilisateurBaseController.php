@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\Notification;
 use App\Utils\CsrfToken;
 use App\Utils\FormToken;
 use flight\database\SimplePdo;
@@ -59,6 +60,7 @@ abstract class UtilisateurBaseController
         array $data = []
     ): void {
         $utilisateur = $this->session->get('utilisateur');
+        $notificationModel = new Notification($this->db);
         $this->app->render('utilisateur/' . $view, array_merge([
             'title' => $title . ' — My Memories',
             'active_section' => $activeSection,
@@ -67,6 +69,7 @@ abstract class UtilisateurBaseController
             'csrf_token' => $this->csrfToken->generate(),
             'success' => $this->consumeMessage('user_success'),
             'error' => $this->consumeMessage('user_error'),
+            'notifications_non_lues' => $notificationModel->compterNonLues($this->utilisateurId()),
         ], $data));
     }
 

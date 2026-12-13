@@ -22,6 +22,7 @@ use App\Controller\GestionnairePrixController;
 use App\Controller\GestionnaireProduitController;
 use App\Controller\GestionnaireStockController;
 use App\Controller\MesCommandesController;
+use App\Controller\NotificationController;
 use App\Controller\PanierController;
 use App\Controller\PostController;
 use App\Controller\SouvenirController;
@@ -69,6 +70,16 @@ $router->group('', function (Router $router) use ($config): void {
         $router->post(
             '/mes-commandes/@id:[0-9]+/annuler',
             [MesCommandesController::class, 'annuler']
+        );
+
+        $router->get('/notifications', [NotificationController::class, 'index']);
+        $router->post(
+            '/notifications/tout-marquer-lues',
+            [NotificationController::class, 'toutMarquerLues']
+        );
+        $router->post(
+            '/notifications/@id:[0-9]+/lue',
+            [NotificationController::class, 'marquerLue']
         );
 
         $router->get('/profil', [CompteController::class, 'profil']);
