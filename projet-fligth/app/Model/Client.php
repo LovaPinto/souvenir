@@ -143,7 +143,8 @@ class Client extends ActiveRecord
         ?string $telephone,
         string $adresse,
         ?string $ville,
-        ?string $notes
+        ?string $notes,
+        ?int $utilisateurId = null
     ): int {
         $email = $this->normalizeEmail($email);
         if ($this->emailExiste((string) $email)) {
@@ -159,10 +160,126 @@ class Client extends ActiveRecord
             'adresse' => trim($adresse),
             'ville' => $this->normalizeOptional($ville),
             'notes' => $this->normalizeOptional($notes),
+            'utilisateur_id' => $utilisateurId !== null && $utilisateurId > 0
+                ? $utilisateurId
+                : null,
         ]);
         $client->insert();
 
         return (int) $client->id;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function trouverParUtilisateur(int $utilisateurId): ?array
+    {
+        if ($utilisateurId <= 0) {
+            return null;
+        }
+
+        $row = $this->row(
+            'SELECT * FROM client
+             WHERE utilisateur_id = :utilisateur_id AND deleted_at IS NULL
+             LIMIT 1',
+            ['utilisateur_id' => $utilisateurId]
+        );
+
+        return $row;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function trouverParEmail(string $email): ?array
+    {
+        $email = $this->normalizeEmail($email);
+        if ($email === null) {
+            return null;
+        }
+
+        return $this->row(
+            'SELECT * FROM client
+             WHERE email = :email COLLATE NOCASE AND deleted_at IS NULL
+             LIMIT 1',
+            ['email' => $email]
+        );
+    }
+
+    /**
+     * Return the customer record for an application user, adopting an
+     * existing manager-created customer with the same e-mail when possible.
+     *
+     * @param array<string, mixed> $utilisateur
+     */
+    public function pourUtilisateur(int $utilisateurId, array $utilisateur, string $adresse): int
+    {
+        if ($utilisateurId <= 0) {
+            throw new DomainException('Utilisateur invalide.');
+        }
+
+        $adresse = trim($adresse);
+        if ($adresse === '') {
+            throw new DomainException('L’adresse de livraison est obligatoire.');
+        }
+
+        $nom = trim((string) ($utilisateur['nom'] ?? ''));
+        $prenom = trim((string) ($utilisateur['prenom'] ?? ''));
+        $email = $this->normalizeEmail((string) ($utilisateur['email'] ?? ''));
+        $telephone = $this->normalizeOptional(
+            isset($utilisateur['telephone']) ? (string) $utilisateur['telephone'] : null
+        );
+        $ville = $this->normalizeOptional(
+            isset($utilisateur['ville']) ? (string) $utilisateur['ville'] : null
+        );
+
+        $client = $this->trouverParUtilisateur($utilisateurId);
+        if ($client === null && $email !== null) {
+            $client = $this->trouverParEmail($email);
+        }
+
+        if ($client !== null) {
+            $clientId = (int) $client['id'];
+            $lie = isset($client['utilisateur_id'])
+                ? (int) $client['utilisateur_id']
+                : 0;
+
+            if ($lie > 0 && $lie !== $utilisateurId) {
+                throw new DomainException(
+                    'Cette adresse e-mail est déjà associée à un autre compte.'
+                );
+            }
+
+            $this->execute(
+                'UPDATE client
+                 SET utilisateur_id = :utilisateur_id,
+                     adresse = :adresse,
+                     telephone = COALESCE(:telephone, telephone),
+                     ville = COALESCE(:ville, ville),
+                     date_modification = CURRENT_TIMESTAMP
+                 WHERE id = :id',
+                [
+                    'utilisateur_id' => $utilisateurId,
+                    'adresse' => $adresse,
+                    'telephone' => $telephone,
+                    'ville' => $ville,
+                    'id' => $clientId,
+                ]
+            );
+
+            return $clientId;
+        }
+
+        return $this->ajouter(
+            $nom,
+            $prenom,
+            $email,
+            $telephone,
+            $adresse,
+            $ville,
+            'Client créé depuis un compte utilisateur.',
+            $utilisateurId
+        );
     }
 
     public function modifier(
@@ -296,6 +413,20 @@ class Client extends ActiveRecord
             'commandes_desc' => 'Plus de commandes',
             'commandes_asc' => 'Moins de commandes',
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>|null
+     */
+    private function row(string $sql, array $params = []): ?array
+    {
+        $record = $this->query($sql, $params, null, true);
+        if (!$record instanceof self || !$record->isHydrated()) {
+            return null;
+        }
+
+        return $record->getData();
     }
 
     private function normalizeEmail(?string $email): ?string

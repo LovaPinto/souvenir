@@ -187,6 +187,35 @@ public function compter(
         return $resultat ?: null;
     }
 
+    /**
+     * @return array<int, array{id: int, titre: string, date_souvenir: string}>
+     */
+    public function optionsPourUtilisateur(int $utilisateurId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, titre, date_souvenir
+             FROM souvenir
+             WHERE utilisateur_id = :utilisateur_id
+               AND deleted_at IS NULL
+             ORDER BY date_souvenir DESC, id DESC'
+        );
+        $stmt->execute(['utilisateur_id' => $utilisateurId]);
+
+        $options = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $options[] = [
+                'id' => (int) $row['id'],
+                'titre' => (string) $row['titre'],
+                'date_souvenir' => (string) $row['date_souvenir'],
+            ];
+        }
+
+        return $options;
+    }
+
     // AJOUTER UN SOUVENIR
     public function ajouter(
         string $titre,

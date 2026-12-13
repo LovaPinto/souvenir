@@ -8,12 +8,95 @@
         <div class="section-title">
             <span>BOUTIQUE</span>
             <h1>Catalogue des produits</h1>
-            <p>Les produits My Memories seront présentés ici dès que leur gestion sera disponible.</p>
+            <p>Découvrez les produits disponibles et personnalisez-les avec vos souvenirs.</p>
         </div>
-        <div class="catalogue-notice" role="status">
-            <h2>Catalogue indisponible pour le moment</h2>
-            <p>Cette application ne contient actuellement ni table de produits ni fonctionnalités de gestion du catalogue. Aucun produit fictif n'est affiché. La recherche, les filtres, le tri, la pagination, les détails et la commande nécessitent d'abord cette dépendance.</p>
-        </div>
+
+        {% if not catalogue_disponible %}
+            <div class="catalogue-notice" role="status">
+                <h2>Catalogue indisponible</h2>
+                <p>
+                    Les tables <code>produit</code> et <code>categorie_produit</code>
+                    ne sont pas disponibles. Appliquez les migrations commerciales pour
+                    activer le catalogue. Aucun produit fictif n’est affiché.
+                </p>
+            </div>
+        {% else %}
+            <form class="shop-filters" action="{{ base_url }}boutique" method="get">
+                <label>
+                    Rechercher
+                    <input type="search" name="recherche" value="{{ recherche }}">
+                </label>
+                <label>
+                    Catégorie
+                    <select name="categorie">
+                        <option value="0">Toutes les catégories</option>
+                        {% for categorie in categories %}
+                            <option value="{{ categorie.id }}"{% if categorie_id == categorie.id %} selected{% endif %}>
+                                {{ categorie.nom }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>
+                    Trier par
+                    <select name="tri">
+                        <option value="nom_asc"{% if tri == 'nom_asc' %} selected{% endif %}>Nom</option>
+                        <option value="prix_asc"{% if tri == 'prix_asc' %} selected{% endif %}>Prix croissant</option>
+                        <option value="prix_desc"{% if tri == 'prix_desc' %} selected{% endif %}>Prix décroissant</option>
+                    </select>
+                </label>
+                <button class="btn btn-primary" type="submit">Appliquer</button>
+            </form>
+
+            <p class="shop-result-count">{{ total }} produit(s)</p>
+            <div class="shop-grid">
+                {% for produit in produits %}
+                    <article class="shop-card">
+                        <a class="shop-card-image" href="{{ base_url }}boutique/{{ produit.id }}">
+                            {% if produit.image %}
+                                <img src="{{ base_url }}{{ produit.image|trim('/') }}" alt="Image de {{ produit.nom }}">
+                            {% else %}
+                                <span>Image non fournie</span>
+                            {% endif %}
+                        </a>
+                        <div class="shop-card-content">
+                            <p class="shop-category">{{ produit.categorie_nom }}</p>
+                            <h2><a href="{{ base_url }}boutique/{{ produit.id }}">{{ produit.nom }}</a></h2>
+                            <p class="shop-description">{{ produit.description }}</p>
+                            <p class="shop-price">{{ produit.prix_ariary|number_format(0, ',', ' ') }} Ar</p>
+                            {% if produit.stock > 0 %}
+                                <p class="shop-availability">Disponible · {{ produit.stock }} en stock</p>
+                            {% else %}
+                                <p class="shop-availability shop-unavailable">Rupture de stock</p>
+                            {% endif %}
+                            <a class="btn btn-primary" href="{{ base_url }}boutique/{{ produit.id }}">Voir le produit</a>
+                        </div>
+                    </article>
+                {% else %}
+                    <div class="catalogue-notice shop-empty" role="status">
+                        <h2>Aucun produit trouvé</h2>
+                        <p>Essayez une autre recherche ou une autre catégorie.</p>
+                    </div>
+                {% endfor %}
+            </div>
+
+            {% if nombre_pages > 1 %}
+                <nav class="shop-pagination" aria-label="Pagination du catalogue">
+                    {% if lien_precedent %}
+                        <a href="{{ base_url }}boutique?{{ lien_precedent }}">Précédent</a>
+                    {% endif %}
+                    {% for lien in liens_pages %}
+                        <a href="{{ base_url }}boutique?{{ lien.query }}"
+                           {% if lien.number == page %}aria-current="page"{% endif %}>
+                            {{ lien.number }}
+                        </a>
+                    {% endfor %}
+                    {% if lien_suivant %}
+                        <a href="{{ base_url }}boutique?{{ lien_suivant }}">Suivant</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        {% endif %}
     </div>
 </section>
 {% endblock %}

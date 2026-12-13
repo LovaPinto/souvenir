@@ -222,6 +222,91 @@ class GestionnaireCommerceModelsTest extends TestCase
         self::assertNotNull($this->commandes->getById($commandeId));
     }
 
+    public function testPersonalizedOrdersKeepPriceSnapshotsAndAreScopedToTheirOwner(): void
+    {
+        $userId = $this->createUser('client-owner@example.com');
+        $otherUserId = $this->createUser('other-owner@example.com');
+        $souvenirCategoryId = $this->createPersonalCategory($userId);
+        $souvenirId = $this->createPersonalSouvenir($userId, $souvenirCategoryId);
+        $otherCategoryId = $this->createPersonalCategory($otherUserId);
+        $otherSouvenirId = $this->createPersonalSouvenir($otherUserId, $otherCategoryId);
+        $productId = $this->createProduct(8, 12500);
+        $clientId = $this->clients->ajouter(
+            'Rakoto',
+            'Aina',
+            'client-owner@example.com',
+            null,
+            'Adresse propriétaire',
+            null,
+            null,
+            $userId
+        );
+        $otherClientId = $this->clients->ajouter(
+            'Autre',
+            'Client',
+            'other-owner@example.com',
+            null,
+            'Autre adresse',
+            null,
+            null,
+            $otherUserId
+        );
+
+        $orderId = $this->commandes->creer(
+            $clientId,
+            'Adresse de livraison',
+            [[
+                'produit_id' => $productId,
+                'quantite' => 2,
+                'souvenir_ids' => [$souvenirId],
+            ]],
+            $userId
+        );
+        $otherOrderId = $this->commandes->creer(
+            $otherClientId,
+            'Autre adresse',
+            [['produit_id' => $productId, 'quantite' => 1]],
+            $otherUserId
+        );
+
+        self::assertCount(1, $this->commandes->listerPourUtilisateur($userId, '', 10, 0));
+        self::assertCount(1, $this->commandes->listerPourUtilisateur($otherUserId, '', 10, 0));
+        self::assertNotNull($this->commandes->getByIdPourUtilisateur($orderId, $userId));
+        self::assertNull($this->commandes->getByIdPourUtilisateur($orderId, $otherUserId));
+        self::assertNull($this->commandes->getByIdPourUtilisateur($otherOrderId, $userId));
+
+        $line = $this->commandes->lignes($orderId)[0];
+        self::assertSame($userId, (int) $line['utilisateur_id']);
+        self::assertSame(12500, (int) $line['prix_unitaire_ariary']);
+        self::assertSame(
+            'Souvenir propriétaire',
+            $this->commandes->souvenirsPourLigne((int) $line['id'], $userId)[0]['titre']
+        );
+        $this->produits->changerPrix($productId, 15000, 'Nouveau prix', $this->utilisateurId);
+        self::assertSame(
+            12500,
+            (int) $this->commandes->lignes($orderId)[0]['prix_unitaire_ariary']
+        );
+
+        try {
+            $this->commandes->creer(
+                $clientId,
+                'Adresse de livraison',
+                [[
+                    'produit_id' => $productId,
+                    'quantite' => 1,
+                    'souvenir_ids' => [$otherSouvenirId],
+                ]],
+                $userId
+            );
+            self::fail('Users must not attach another account’s souvenir to an order.');
+        } catch (DomainException $exception) {
+            self::assertStringContainsString('ne vous appartient pas', $exception->getMessage());
+        }
+
+        self::assertSame(1, $this->commandes->compterPourUtilisateur($userId));
+    }
+
     /**
      * @return array<int, mixed>
      */
@@ -259,6 +344,52 @@ class GestionnaireCommerceModelsTest extends TestCase
             'Ville',
             null
         );
+    }
+
+    private function createUser(string $email): int
+    {
+        $statement = $this->db->prepare(
+            "INSERT INTO utilisateur (nom, prenom, email, mot_de_passe, role_id)
+             SELECT 'Client', 'Test', :email, 'hash', id
+             FROM role WHERE nom = 'USER' LIMIT 1"
+        );
+        $statement->execute([':email' => $email]);
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    private function createPersonalCategory(int $userId): int
+    {
+        $statement = $this->db->prepare(
+            'INSERT INTO categorie (nom, utilisateur_id) VALUES (:nom, :utilisateur_id)'
+        );
+        $statement->execute([
+            ':nom' => 'Souvenirs de test ' . $userId,
+            ':utilisateur_id' => $userId,
+        ]);
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    private function createPersonalSouvenir(int $userId, int $categoryId): int
+    {
+        $statement = $this->db->prepare(
+            'INSERT INTO souvenir (
+                titre, description, lieu, date_souvenir, categorie_id, utilisateur_id
+             ) VALUES (
+                :titre, :description, :lieu, :date_souvenir, :categorie_id, :utilisateur_id
+             )'
+        );
+        $statement->execute([
+            ':titre' => 'Souvenir propriétaire',
+            ':description' => 'Souvenir privé',
+            ':lieu' => 'Antananarivo',
+            ':date_souvenir' => '2026-07-12',
+            ':categorie_id' => $categoryId,
+            ':utilisateur_id' => $userId,
+        ]);
+
+        return (int) $this->db->lastInsertId();
     }
 
     private function createProduct(int $stock, int $prix): int

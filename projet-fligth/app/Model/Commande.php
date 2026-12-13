@@ -99,6 +99,54 @@ class Commande extends ActiveRecord
     }
 
     /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function listerPourUtilisateur(
+        int $utilisateurId,
+        string $statut,
+        int $limite,
+        int $offset
+    ): array {
+        $where = 'c.utilisateur_id = :utilisateur_id';
+        $params = ['utilisateur_id' => $utilisateurId];
+
+        if (in_array($statut, self::STATUTS, true)) {
+            $where .= ' AND c.statut = :statut';
+            $params['statut'] = $statut;
+        }
+
+        $params['limite'] = $limite;
+        $params['offset'] = $offset;
+        $rows = $this->query(
+            'SELECT c.id, c.reference, c.client_id, c.utilisateur_id,
+                    c.date_commande, c.date_modification, c.montant_total,
+                    c.statut, c.adresse_livraison,
+                    (SELECT COUNT(*) FROM commande_detail cd
+                     WHERE cd.commande_id = c.id) AS nombre_lignes
+             FROM commande c
+             WHERE ' . $where . '
+             ORDER BY c.date_commande DESC, c.id DESC
+             LIMIT :limite OFFSET :offset',
+            $params
+        );
+
+        return $this->hydrateMany($rows);
+    }
+
+    public function compterPourUtilisateur(int $utilisateurId, string $statut = ''): int
+    {
+        $sql = 'SELECT COUNT(*) FROM commande WHERE utilisateur_id = :utilisateur_id';
+        $params = ['utilisateur_id' => $utilisateurId];
+
+        if (in_array($statut, self::STATUTS, true)) {
+            $sql .= ' AND statut = :statut';
+            $params['statut'] = $statut;
+        }
+
+        return (int) $this->execute($sql, $params)->fetchColumn();
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public function getById(int $id): ?array
@@ -126,11 +174,38 @@ class Commande extends ActiveRecord
     }
 
     /**
+     * @return array<string, mixed>|null
+     */
+    public function getByIdPourUtilisateur(int $id, int $utilisateurId): ?array
+    {
+        $commande = $this->query(
+            'SELECT c.id, c.reference, c.client_id, c.utilisateur_id,
+                    c.date_commande, c.date_modification, c.montant_total,
+                    c.statut, c.adresse_livraison,
+                    cl.nom AS client_nom, cl.prenom AS client_prenom,
+                    (SELECT COUNT(*) FROM commande_detail cd
+                     WHERE cd.commande_id = c.id) AS nombre_lignes
+             FROM commande c
+             INNER JOIN client cl ON cl.id = c.client_id
+             WHERE c.id = :id AND c.utilisateur_id = :utilisateur_id',
+            ['id' => $id, 'utilisateur_id' => $utilisateurId],
+            null,
+            true
+        );
+
+        if (!$commande instanceof self || !$commande->isHydrated()) {
+            return null;
+        }
+
+        return $commande->getData();
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public function lignes(int $commandeId): array
     {
-        $sql = 'SELECT cd.id, cd.commande_id, cd.produit_id, cd.quantite,
+        $sql = 'SELECT cd.id, cd.commande_id, cd.utilisateur_id, cd.produit_id, cd.quantite,
                        cd.prix_unitaire_ariary,
                        (cd.quantite * cd.prix_unitaire_ariary) AS sous_total,
                        p.nom AS produit_nom, p.image AS produit_image,
@@ -144,9 +219,25 @@ class Commande extends ActiveRecord
     }
 
     /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function souvenirsPourLigne(int $ligneId, int $utilisateurId): array
+    {
+        return $this->hydrateMany($this->query(
+            'SELECT s.id, s.titre, s.date_souvenir
+             FROM commande_souvenir cs
+             INNER JOIN souvenir s ON s.id = cs.souvenir_id
+             WHERE cs.commande_detail_id = :ligne_id
+               AND cs.utilisateur_id = :utilisateur_id
+             ORDER BY s.titre COLLATE NOCASE ASC, s.id ASC',
+            ['ligne_id' => $ligneId, 'utilisateur_id' => $utilisateurId]
+        ));
+    }
+
+    /**
      * Create a draft order with frozen unit prices.
      *
-     * @param array<int, array{produit_id: int, quantite: int}> $lignes
+     * @param array<int, array{produit_id: int, quantite: int, souvenir_ids?: array<int, int>}> $lignes
      */
     public function creer(
         int $clientId,
@@ -154,6 +245,9 @@ class Commande extends ActiveRecord
         array $lignes,
         int $utilisateurId
     ): int {
+        if ($utilisateurId <= 0 || trim($adresseLivraison) === '') {
+            throw new DomainException('Un utilisateur et une adresse de livraison valides sont requis.');
+        }
         if ($lignes === []) {
             throw new DomainException('Ajoutez au moins un produit à la commande.');
         }
@@ -208,13 +302,21 @@ class Commande extends ActiveRecord
                 }
 
                 $prix = (int) $produit['prix_ariary'];
+                if ($prix <= 0 || $prix > intdiv(PHP_INT_MAX, $quantite)) {
+                    throw new DomainException('Le montant de cette ligne dépasse la limite autorisée.');
+                }
+                $sousTotal = $prix * $quantite;
+                if ($total > PHP_INT_MAX - $sousTotal) {
+                    throw new DomainException('Le montant total dépasse la limite autorisée.');
+                }
                 $produits[] = [
                     'produit_id' => $produitId,
                     'quantite' => $quantite,
                     'prix_unitaire_ariary' => $prix,
-                    'sous_total' => $prix * $quantite,
+                    'sous_total' => $sousTotal,
+                    'souvenir_ids' => $ligne['souvenir_ids'] ?? [],
                 ];
-                $total += $prix * $quantite;
+                $total += $sousTotal;
             }
 
             $reference = $this->genererReference();
@@ -247,6 +349,45 @@ class Commande extends ActiveRecord
                         'prix_unitaire' => $produit['prix_unitaire_ariary'],
                     ]
                 );
+
+                $ligneId = (int) $this->connection()->lastInsertId();
+                $souvenirIds = $produit['souvenir_ids'];
+                if (!is_array($souvenirIds)) {
+                    throw new DomainException('La sélection des souvenirs est invalide.');
+                }
+
+                foreach (array_values(array_unique($souvenirIds)) as $souvenirId) {
+                    if (!is_int($souvenirId) || $souvenirId <= 0) {
+                        throw new DomainException('Un souvenir sélectionné est invalide.');
+                    }
+
+                    $souvenir = $this->row(
+                        'SELECT id FROM souvenir
+                         WHERE id = :id
+                           AND utilisateur_id = :utilisateur_id
+                           AND deleted_at IS NULL',
+                        ['id' => $souvenirId, 'utilisateur_id' => $utilisateurId]
+                    );
+                    if ($souvenir === null) {
+                        throw new DomainException(
+                            'Un souvenir sélectionné est introuvable ou ne vous appartient pas.'
+                        );
+                    }
+
+                    $this->execute(
+                        'INSERT INTO commande_souvenir (
+                            commande_id, commande_detail_id, utilisateur_id, souvenir_id
+                         ) VALUES (
+                            :commande_id, :commande_detail_id, :utilisateur_id, :souvenir_id
+                         )',
+                        [
+                            'commande_id' => $commandeId,
+                            'commande_detail_id' => $ligneId,
+                            'utilisateur_id' => $utilisateurId,
+                            'souvenir_id' => $souvenirId,
+                        ]
+                    );
+                }
             }
 
             $this->enregistrerHistorique(

@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Model\Souvenir;
 use App\Model\Categorie;
+use App\Model\Historique;
 use flight\database\SimplePdo;
 use flight\Session;
 use PDOException;
@@ -15,6 +16,7 @@ class SouvenirController
 {
     private Souvenir $model;
     private Categorie $categorieModel;
+    private Historique $historiqueModel;
     private Session $session;
 
     private int $utilisateurId;
@@ -41,6 +43,7 @@ class SouvenirController
         $this->model = new Souvenir($db);
 
         $this->categorieModel = new Categorie($db);
+        $this->historiqueModel = new Historique($db);
     }
 
     // ==========================================
@@ -318,7 +321,7 @@ class SouvenirController
             exit('Destination invalide.');
         }
 
-        $this->trouverSouvenir($id);
+        $souvenir = $this->trouverSouvenir($id);
 
         if (!$this->model->basculerFavori(
             (int) $id,
@@ -327,6 +330,12 @@ class SouvenirController
             http_response_code(404);
             exit('Souvenir introuvable.');
         }
+
+        $this->historiqueModel->enregistrer(
+            $this->utilisateurId,
+            'Favori modifié : ' . (string) $souvenir['titre'],
+            (int) $id
+        );
 
         $destination = $retour === 'favoris'
             ? '/favoris'
@@ -397,7 +406,7 @@ class SouvenirController
     public function restaurerSouvenir($id): void
     {
         $this->verifierCsrf();
-        $this->trouverSouvenirCorbeille($id);
+        $souvenir = $this->trouverSouvenirCorbeille($id);
 
         if (!$this->model->restaurer(
             (int) $id,
@@ -406,6 +415,12 @@ class SouvenirController
             http_response_code(404);
             exit('Souvenir introuvable dans la corbeille.');
         }
+
+        $this->historiqueModel->enregistrer(
+            $this->utilisateurId,
+            'Souvenir restauré : ' . (string) $souvenir['titre'],
+            (int) $id
+        );
 
         header('Location: /corbeille?success=restauration', true, 303);
         exit;
@@ -434,6 +449,10 @@ class SouvenirController
                 (int) $id,
                 $this->utilisateurId
             )) {
+                $this->historiqueModel->enregistrer(
+                    $this->utilisateurId,
+                    'Souvenir supprimé définitivement : ' . (string) $souvenir['titre']
+                );
                 header(
                     'Location: /corbeille?success=suppression',
                     true,
@@ -468,7 +487,14 @@ class SouvenirController
         $erreur = '';
 
         try {
-            $this->model->viderCorbeille($this->utilisateurId);
+
+            $nombreSupprimes = $this->model->viderCorbeille($this->utilisateurId);
+            if ($nombreSupprimes > 0) {
+                $this->historiqueModel->enregistrer(
+                    $this->utilisateurId,
+                    'Corbeille vidée : ' . $nombreSupprimes . ' souvenir(s) supprimé(s)'
+                );
+            }
             header('Location: /corbeille?success=vidage', true, 303);
             exit;
         } catch (PDOException $e) {
@@ -551,6 +577,10 @@ class SouvenirController
                 );
 
                 if ($resultat) {
+                    $this->historiqueModel->enregistrer(
+                        $this->utilisateurId,
+                        'Souvenir créé : ' . $titre
+                    );
 
                     header(
                         'Location: /souvenirs?success=ajout',
@@ -675,6 +705,11 @@ class SouvenirController
                 );
 
                 if ($resultat) {
+                    $this->historiqueModel->enregistrer(
+                        $this->utilisateurId,
+                        'Souvenir modifié : ' . $titre,
+                        (int) $id
+                    );
 
                     header(
                         'Location: /souvenirs?success=modification',
@@ -739,6 +774,11 @@ class SouvenirController
             );
 
             if ($resultat) {
+                $this->historiqueModel->enregistrer(
+                    $this->utilisateurId,
+                    'Souvenir déplacé dans la corbeille : ' . (string) $souvenir['titre'],
+                    (int) $id
+                );
 
                 header(
                     'Location: /souvenirs?success=suppression',

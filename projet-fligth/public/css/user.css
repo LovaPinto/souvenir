@@ -996,6 +996,64 @@ button.btn-primary {
     object-fit: cover;
 }
 
+/* BOUTIQUE UTILISATEUR */
+
+.boutique-product {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.boutique-thumb {
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.boutique-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+    gap: 30px;
+    align-items: start;
+}
+
+.boutique-detail-media {
+    display: flex;
+    justify-content: center;
+}
+
+.boutique-image-placeholder {
+    width: 100%;
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    color: var(--muted);
+}
+
+.boutique-detail-info {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.boutique-price {
+    color: var(--navy);
+    font-size: 24px;
+    font-weight: 700;
+}
+
+@media (max-width: 768px) {
+    .boutique-detail {
+        grid-template-columns: 1fr;
+    }
+}
+
 .order-line {
     display: grid;
     grid-template-columns: 3fr 1fr;
@@ -1019,5 +1077,142 @@ button.btn-primary {
 @media (max-width: 768px) {
     .order-line {
         grid-template-columns: 1fr;
+    }
+}
+
+.account-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.account-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--navy);
+    font-weight: 600;
+}
+
+.account-form-field input,
+.account-form-field textarea,
+.account-form-field select {
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 13px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+}
+
+.account-form-field textarea {
+    resize: vertical;
+}
+
+.account-form-wide {
+    grid-column: 1 / -1;
+}
+
+.account-checkbox-field {
+    flex-direction: row;
+    align-items: center;
+}
+
+.account-checkbox-field input {
+    width: auto;
+    min-height: auto;
+}
+
+.account-filter {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.cart-item .page-heading {
+    margin-bottom: 18px;
+}
+
+.cart-edit-form {
+    display: grid;
+    grid-template-columns: minmax(120px, 180px) minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 18px;
+}
+
+.cart-edit-form label,
+.cart-edit-form legend {
+    color: var(--navy);
+    font-weight: 600;
+}
+
+.cart-edit-form input[type="number"] {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+}
+
+.cart-edit-form fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+}
+
+.cart-edit-form fieldset label {
+    font-weight: 400;
+}
+
+.cart-remove-form {
+    margin-top: 15px;
+    text-align: right;
+}
+
+.cart-personalization {
+    margin-top: 12px;
+    color: var(--muted);
+}
+
+.cart-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.cart-total strong {
+    color: var(--navy);
+    font-size: 20px;
+}
+
+.account-filter select {
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: white;
+}
+
+@media (max-width: 768px) {
+    .account-form-grid,
+    .cart-edit-form {
+        grid-template-columns: 1fr;
+    }
+
+    .account-form-wide {
+        grid-column: auto;
+    }
+
+    .cart-total {
+        align-items: stretch;
+        flex-direction: column;
     }
 }

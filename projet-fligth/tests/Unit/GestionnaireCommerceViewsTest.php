@@ -487,6 +487,41 @@ class GestionnaireCommerceViewsTest extends TestCase
         }
     }
 
+    public function testOrderDetailShowsThePersonalizationChosenByTheCustomer(): void
+    {
+        $html = $this->twig->render('gestionnaire/commandes/detail.twig', $this->base + [
+            'base_path' => 'gestionnaire/commandes',
+            'commande' => [
+                'id' => 1,
+                'reference' => 'CMD-20261213-00000001',
+                'statut' => 'draft',
+                'statut_label' => 'Brouillon',
+                'montant_total' => 20000,
+                'adresse_livraison' => 'Lot 12 Bis, Antananarivo',
+                'date_commande' => '2026-12-13 16:17:27',
+                'client_prenom' => 'Parcours',
+                'client_nom' => 'Testeur',
+                'client_email' => 'parcours.complet@example.test',
+                'client_telephone' => null,
+            ],
+            'lignes' => [[
+                'produit_nom' => 'Album photo cuir',
+                'produit_deleted_at' => null,
+                'prix_unitaire_ariary' => 10000,
+                'quantite' => 2,
+                'sous_total' => 20000,
+                'souvenirs' => [
+                    ['titre' => 'Voyage à Nosy Be'],
+                ],
+            ]],
+            'historique' => [],
+            'statuts' => ['draft' => 'Brouillon'],
+        ]);
+
+        self::assertStringContainsString('Voyage à Nosy Be', $html);
+        self::assertStringContainsString('Personnalisation', $html);
+    }
+
     private function assertNoProtocolRelativeUrlOrScript(string $html): void
     {
         self::assertStringNotContainsString('action="//', $html);

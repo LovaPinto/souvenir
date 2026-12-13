@@ -1,0 +1,55 @@
+{% extends 'utilisateur/layout.twig' %}
+
+{% block content %}
+<section class="page-heading">
+    <div><h1>Paramètres</h1><p>Notifications, langue et sécurité du compte.</p></div>
+</section>
+
+<section class="panel">
+    <h2>Préférences</h2>
+    {% if erreurs_preferences.general %}<div class="alert-error" role="alert">{{ erreurs_preferences.general }}</div>{% endif %}
+    {% if erreurs_preferences.langue %}<div class="alert-error" role="alert">{{ erreurs_preferences.langue }}</div>{% endif %}
+    <form class="account-form-grid" action="{{ base_url }}parametres/preferences" method="post">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <input type="hidden" name="form_token" value="{{ token_preferences }}">
+        <label class="account-form-field">Langue
+            <select name="langue" required>
+                <option value="fr"{% if profil.langue|default('fr') == 'fr' %} selected{% endif %}>Français</option>
+                <option value="en"{% if profil.langue|default('fr') == 'en' %} selected{% endif %}>English</option>
+                <option value="mg"{% if profil.langue|default('fr') == 'mg' %} selected{% endif %}>Malagasy</option>
+            </select>
+        </label>
+        <label class="account-form-field account-checkbox-field">
+            <input type="checkbox" name="notifications_email" value="1"
+                   {% if profil.notifications_email|default(0) == 1 %}checked{% endif %}>
+            Recevoir des notifications par e-mail
+        </label>
+        <div class="form-actions account-form-wide">
+            <button class="btn-primary" type="submit">Enregistrer les préférences</button>
+        </div>
+    </form>
+</section>
+
+<section class="panel">
+    <h2>Modifier le mot de passe</h2>
+    {% if erreurs_mot_de_passe.mot_de_passe %}
+        <div class="alert-error" role="alert">{{ erreurs_mot_de_passe.mot_de_passe }}</div>
+    {% endif %}
+    <form class="account-form-grid" action="{{ base_url }}parametres/mot-de-passe" method="post">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <input type="hidden" name="form_token" value="{{ token_mot_de_passe }}">
+        <label class="account-form-field account-form-wide">Mot de passe actuel
+            <input type="password" name="ancien_mot_de_passe" autocomplete="current-password" required>
+        </label>
+        <label class="account-form-field">Nouveau mot de passe
+            <input type="password" name="nouveau_mot_de_passe" minlength="8" autocomplete="new-password" required>
+        </label>
+        <label class="account-form-field">Confirmer le nouveau mot de passe
+            <input type="password" name="confirmation" minlength="8" autocomplete="new-password" required>
+        </label>
+        <div class="form-actions account-form-wide">
+            <button class="btn-primary" type="submit">Modifier le mot de passe</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

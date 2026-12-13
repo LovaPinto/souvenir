@@ -89,6 +89,34 @@ $pageActuelle = parse_url(
 
         </a>
 
+        <a href="/boutique"
+           class="nav-link <?= strpos($pageActuelle, '/boutique') === 0
+               ? 'active' : '' ?>">
+            <span class="nav-icon">▣</span>
+            Boutique
+        </a>
+
+        <a href="/panier"
+           class="nav-link <?= strpos($pageActuelle, '/panier') === 0
+               ? 'active' : '' ?>">
+            <span class="nav-icon">▢</span>
+            Mon panier
+        </a>
+
+        <a href="/mes-commandes"
+           class="nav-link <?= strpos($pageActuelle, '/mes-commandes') === 0
+               ? 'active' : '' ?>">
+            <span class="nav-icon">▤</span>
+            Mes commandes
+        </a>
+
+        <a href="/historique"
+           class="nav-link <?= strpos($pageActuelle, '/historique') === 0
+               ? 'active' : '' ?>">
+            <span class="nav-icon">◷</span>
+            Historique
+        </a>
+
         <div class="nav-separator"></div>
 
         <!-- MON PROFIL -->

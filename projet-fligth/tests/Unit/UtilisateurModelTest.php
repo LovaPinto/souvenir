@@ -85,6 +85,52 @@ class UtilisateurModelTest extends TestCase
         self::assertSame('USER', $client['role']);
     }
 
+    public function testProfilePreferencesAndPasswordChangesAreValidatedAndPersisted(): void
+    {
+        $db = $this->createDatabase();
+        $passwordHash = password_hash('old-password', PASSWORD_DEFAULT);
+        $db->exec(
+            "INSERT INTO utilisateur (nom, prenom, email, mot_de_passe, role_id)
+             VALUES ('Rakoto', 'Aina', 'aina@example.com', "
+             . $db->quote($passwordHash) . ', 1)'
+        );
+        $model = new UtilisateurModel($db);
+        $id = (int) $db->lastInsertId();
+
+        $model->modifierProfil(
+            $id,
+            'Rakoto',
+            'Aina',
+            'Aina.Rakoto@example.com',
+            '0340000000',
+            'Lot II M 12',
+            'Antananarivo'
+        );
+        $profile = $model->findById($id);
+        self::assertIsArray($profile);
+        self::assertSame('aina.rakoto@example.com', $profile['email']);
+        self::assertSame('Antananarivo', $profile['ville']);
+
+        $model->enregistrerPreferences($id, false, 'mg');
+        $profile = $model->findById($id);
+        self::assertIsArray($profile);
+        self::assertSame(0, (int) $profile['notifications_email']);
+        self::assertSame('mg', $profile['langue']);
+
+        $model->changerMotDePasse(
+            $id,
+            'old-password',
+            'new-password-123',
+            'new-password-123'
+        );
+        $account = $model->findByEmail('aina.rakoto@example.com');
+        self::assertIsArray($account);
+        self::assertTrue(password_verify('new-password-123', $account['mot_de_passe']));
+
+        $this->expectException(DomainException::class);
+        $model->enregistrerPreferences($id, true, 'invalid');
+    }
+
     private function createDatabase(): SimplePdo
     {
         $db = new SimplePdo('sqlite::memory:');
@@ -102,7 +148,13 @@ class UtilisateurModelTest extends TestCase
                 prenom TEXT NOT NULL,
                 email TEXT NOT NULL UNIQUE,
                 mot_de_passe TEXT NOT NULL,
-                role_id INTEGER
+                role_id INTEGER,
+                telephone TEXT,
+                adresse TEXT,
+                ville TEXT,
+                notifications_email INTEGER NOT NULL DEFAULT 1,
+                langue TEXT NOT NULL DEFAULT \'fr\',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )'
         );
 
