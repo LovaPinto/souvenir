@@ -32,6 +32,12 @@
 </header>
 
 <main>
+    {% if success %}
+        <div class="visitor-flash visitor-flash-success" role="status">{{ success }}</div>
+    {% endif %}
+    {% if error %}
+        <div class="visitor-flash visitor-flash-error" role="alert">{{ error }}</div>
+    {% endif %}
     {% block content %}{% endblock %}
 </main>
 

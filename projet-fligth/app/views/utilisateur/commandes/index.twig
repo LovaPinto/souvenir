@@ -1,0 +1,52 @@
+{% extends 'utilisateur/layout.twig' %}
+
+{% block content %}
+<section class="page-heading">
+    <div><h1>Mes commandes</h1><p>Suivez le statut de vos achats.</p></div>
+    <a class="btn-primary" href="{{ base_url }}boutique">Découvrir la boutique</a>
+</section>
+
+<form class="account-filter" action="{{ base_url }}mes-commandes" method="get">
+    <label class="account-form-field">Statut
+        <select name="statut">
+            <option value="">Tous les statuts</option>
+            {% for key, label in statuts %}
+                <option value="{{ key }}"{% if statut == key %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <button class="btn-secondary" type="submit">Filtrer</button>
+</form>
+
+<section class="panel">
+    <div class="table-container">
+        <table class="data-table">
+            <thead><tr><th>Référence</th><th>Date</th><th>Statut</th><th>Lignes</th><th>Total</th><th></th></tr></thead>
+            <tbody>
+            {% for commande in commandes %}
+                <tr>
+                    <td>{{ commande.reference }}</td>
+                    <td>{{ commande.date_commande }}</td>
+                    <td>{{ statuts[commande.statut]|default(commande.statut) }}</td>
+                    <td>{{ commande.nombre_lignes }}</td>
+                    <td>{{ commande.montant_total|number_format(0, ',', ' ') }} Ar</td>
+                    <td><a href="{{ base_url }}mes-commandes/{{ commande.id }}">Consulter</a></td>
+                </tr>
+            {% else %}
+                <tr><td class="empty-state" colspan="6">Aucune commande trouvée.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% if nombre_pages > 1 %}
+    <nav class="pagination" aria-label="Pagination des commandes">
+        {% if lien_precedent %}<a href="{{ base_url }}mes-commandes?{{ lien_precedent }}">Précédent</a>{% endif %}
+        {% for lien in liens_pages %}
+            <a href="{{ base_url }}mes-commandes?{{ lien.query }}"{% if lien.number == page %} aria-current="page"{% endif %}>{{ lien.number }}</a>
+        {% endfor %}
+        {% if lien_suivant %}<a href="{{ base_url }}mes-commandes?{{ lien_suivant }}">Suivant</a>{% endif %}
+    </nav>
+{% endif %}
+{% endblock %}

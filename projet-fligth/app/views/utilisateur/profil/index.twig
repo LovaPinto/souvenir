@@ -1,0 +1,43 @@
+{% extends 'utilisateur/layout.twig' %}
+
+{% block content %}
+<section class="page-heading">
+    <div><h1>Mon profil</h1><p>Gérez vos informations de compte et de livraison.</p></div>
+</section>
+
+{% if erreurs.general %}<div class="alert-error" role="alert">{{ erreurs.general }}</div>{% endif %}
+<section class="panel">
+    <form class="account-form-grid" action="{{ base_url }}profil" method="post">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <input type="hidden" name="form_token" value="{{ form_token }}">
+        <label class="account-form-field">Nom
+            <input type="text" name="nom" maxlength="100" required value="{{ valeurs.nom|default('') }}">
+            {% if erreurs.nom %}<span class="field-error">{{ erreurs.nom }}</span>{% endif %}
+        </label>
+        <label class="account-form-field">Prénom
+            <input type="text" name="prenom" maxlength="100" required value="{{ valeurs.prenom|default('') }}">
+            {% if erreurs.prenom %}<span class="field-error">{{ erreurs.prenom }}</span>{% endif %}
+        </label>
+        <label class="account-form-field">Adresse e-mail
+            <input type="email" name="email" maxlength="254" required value="{{ valeurs.email|default('') }}">
+            {% if erreurs.email %}<span class="field-error">{{ erreurs.email }}</span>{% endif %}
+        </label>
+        <label class="account-form-field">Téléphone
+            <input type="tel" name="telephone" maxlength="30" value="{{ valeurs.telephone|default('') }}">
+            {% if erreurs.telephone %}<span class="field-error">{{ erreurs.telephone }}</span>{% endif %}
+        </label>
+        <label class="account-form-field account-form-wide">Adresse
+            <textarea name="adresse" maxlength="500" rows="3">{{ valeurs.adresse|default('') }}</textarea>
+            {% if erreurs.adresse %}<span class="field-error">{{ erreurs.adresse }}</span>{% endif %}
+        </label>
+        <label class="account-form-field">Ville
+            <input type="text" name="ville" maxlength="100" value="{{ valeurs.ville|default('') }}">
+            {% if erreurs.ville %}<span class="field-error">{{ erreurs.ville }}</span>{% endif %}
+        </label>
+        <div class="form-actions account-form-wide">
+            <button class="btn-primary" type="submit">Enregistrer mon profil</button>
+            <a class="btn-secondary" href="{{ base_url }}parametres">Paramètres du compte</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

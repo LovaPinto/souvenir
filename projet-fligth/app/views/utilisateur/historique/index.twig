@@ -1,0 +1,29 @@
+{% extends 'utilisateur/layout.twig' %}
+
+{% block content %}
+<section class="page-heading">
+    <div><h1>Historique personnel</h1><p>Retrouvez les actions récentes de votre compte.</p></div>
+</section>
+<section class="panel">
+    {% for activite in activites %}
+        <article class="memory-row">
+            <div class="memory-icon" aria-hidden="true">◷</div>
+            <div class="memory-info">
+                <h2>{{ activite.action }}</h2>
+                <p>{{ activite.date_action }}</p>
+            </div>
+        </article>
+    {% else %}
+        <p class="empty-state">Aucune activité enregistrée.</p>
+    {% endfor %}
+</section>
+
+{% if nombre_pages > 1 %}
+    <nav class="pagination" aria-label="Pagination de l’historique">
+        {% for lien in liens_pages %}
+            <a href="{{ base_url }}historique?{{ lien.query }}"
+               {% if lien.number == page %}aria-current="page"{% endif %}>{{ lien.number }}</a>
+        {% endfor %}
+    </nav>
+{% endif %}
+{% endblock %}

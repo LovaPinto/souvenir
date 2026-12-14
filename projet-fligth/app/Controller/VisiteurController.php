@@ -34,4 +34,16 @@ class VisiteurController
             'csrf_token' => $this->csrfToken->generate(),
         ]);
     }
+
+    public function boutiqueIndisponible(): void
+    {
+        $utilisateur = $this->session->get('utilisateur');
+
+        $this->app->render('visiteur/boutique', [
+            'title' => 'Boutique — My Memories',
+            'utilisateur' => is_array($utilisateur) ? $utilisateur : null,
+            'csrf_token' => $this->csrfToken->generate(),
+            'catalogue_disponible' => false,
+        ]);
+    }
 }

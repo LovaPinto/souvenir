@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\Controller\BoutiqueController;
 use App\Controller\VisiteurController;
 use App\Utils\CsrfToken;
 use flight\Engine;
@@ -41,7 +40,7 @@ class VisiteurControllerTest extends TestCase
         (new VisiteurController($app, $session, new CsrfToken($session)))->index();
     }
 
-    public function testBoutiqueRendersItsExplicitUnavailableCatalogPage(): void
+    public function testBoutiqueWithoutDatabaseShowsItsExplicitDependencyNotice(): void
     {
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
@@ -53,7 +52,8 @@ class VisiteurControllerTest extends TestCase
                 'visiteur/boutique',
                 $this->callback(static function (array $data): bool {
                     return $data['utilisateur'] === null
-                        && $data['title'] === 'Boutique - My Memories';
+                        && $data['title'] === 'Boutique — My Memories'
+                        && $data['catalogue_disponible'] === false;
                 })
             );
 
@@ -62,6 +62,7 @@ class VisiteurControllerTest extends TestCase
             ->getMock();
         $session->method('get')->willReturn(null);
 
-        (new BoutiqueController($app, $session, new CsrfToken($session)))->index();
+        (new VisiteurController($app, $session, new CsrfToken($session)))
+            ->boutiqueIndisponible();
     }
 }

@@ -244,6 +244,7 @@ class GestionnaireClientControllerTest extends TestCase
                 adresse TEXT NOT NULL,
                 ville TEXT,
                 notes TEXT,
+                utilisateur_id INTEGER,
                 date_creation TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 date_modification TEXT,
                 deleted_at TEXT

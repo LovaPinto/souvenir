@@ -1,0 +1,58 @@
+{% extends 'utilisateur/layout.twig' %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h1>{{ produit.nom }}</h1>
+        <p>{{ produit.categorie_nom }}</p>
+    </div>
+    <a class="btn-secondary" href="{{ base_url }}boutique">Retour au catalogue</a>
+</section>
+
+<section class="panel">
+    <div class="boutique-detail">
+        <div class="boutique-detail-media">
+            {% if produit.image %}
+                <img class="product-image"
+                     src="{{ base_url }}{{ produit.image|trim('/') }}"
+                     alt="Image de {{ produit.nom }}">
+            {% else %}
+                <div class="boutique-image-placeholder">Image non fournie</div>
+            {% endif %}
+        </div>
+        <div class="boutique-detail-info">
+            <p class="boutique-price">{{ produit.prix_ariary|number_format(0, ',', ' ') }} Ar</p>
+            <p>{{ produit.description }}</p>
+            {% if disponible %}
+                <p><span class="status-badge status-validated">Disponible · {{ produit.stock }} en stock</span></p>
+            {% elseif produit.stock <= 0 %}
+                <p><span class="status-badge status-cancelled">Rupture de stock</span></p>
+            {% else %}
+                <p><span class="status-badge status-cancelled">Indisponible actuellement</span></p>
+            {% endif %}
+
+            {% if disponible %}
+                <form class="cart-edit-form" action="{{ base_url }}panier/ajouter/{{ produit.id }}" method="post">
+                    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                    <input type="hidden" name="form_token" value="{{ form_token }}">
+                    <label>Quantité
+                        <input type="number" name="quantite" min="1" max="{{ produit.stock }}" value="1" required>
+                    </label>
+                    <fieldset>
+                        <legend>Personnaliser avec vos souvenirs (facultatif)</legend>
+                        {% for souvenir in souvenirs %}
+                            <label>
+                                <input type="checkbox" name="souvenir_ids[]" value="{{ souvenir.id }}">
+                                {{ souvenir.titre }} · {{ souvenir.date_souvenir }}
+                            </label>
+                        {% else %}
+                            <p>Ajoutez d’abord un souvenir à votre espace pour personnaliser ce produit.</p>
+                        {% endfor %}
+                    </fieldset>
+                    <button class="btn-primary" type="submit">Ajouter au panier</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -177,9 +177,18 @@ class GestionnaireCommandeController extends GestionnaireBaseController
         }
 
         $commandeId = (int) $commande['id'];
+        $lignes = $this->commandeModel->lignes($commandeId);
+        foreach ($lignes as &$ligne) {
+            $ligne['souvenirs'] = $this->commandeModel->souvenirsPourLigne(
+                (int) $ligne['id'],
+                (int) $ligne['utilisateur_id']
+            );
+        }
+        unset($ligne);
+
         $this->render('commandes/detail', 'Commande ' . $commande['reference'], 'commandes', [
             'commande' => $commande,
-            'lignes' => $this->commandeModel->lignes($commandeId),
+            'lignes' => $lignes,
             'historique' => $this->historiqueModel->pourCommande($commandeId),
             'statuts' => Commande::statuts(),
             'base_path' => self::BASE_PATH,

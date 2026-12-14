@@ -47,6 +47,7 @@
                     <th scope="col">Prix unitaire figé</th>
                     <th scope="col">Quantité</th>
                     <th scope="col">Sous-total</th>
+                    <th scope="col">Personnalisation</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -58,18 +59,25 @@
                                 <br><small>Produit supprimé du catalogue</small>
                             {% endif %}
                         </td>
-                        <td>{{ ligne.prix_unitaire_ariary }} Ar</td>
+                        <td>{{ ligne.prix_unitaire_ariary|number_format(0, ',', ' ') }} Ar</td>
                         <td>{{ ligne.quantite }}</td>
-                        <td>{{ ligne.sous_total }} Ar</td>
+                        <td>{{ ligne.sous_total|number_format(0, ',', ' ') }} Ar</td>
+                        <td>
+                            {% for souvenir in ligne.souvenirs %}
+                                {{ souvenir.titre }}{% if not loop.last %}, {% endif %}
+                            {% else %}
+                                —
+                            {% endfor %}
+                        </td>
                     </tr>
                 {% else %}
-                    <tr><td class="empty-state" colspan="4">Cette commande ne contient aucune ligne.</td></tr>
+                    <tr><td class="empty-state" colspan="5">Cette commande ne contient aucune ligne.</td></tr>
                 {% endfor %}
                 </tbody>
                 <tfoot>
                 <tr>
-                    <th scope="row" colspan="3">Total</th>
-                    <td><strong>{{ commande.montant_total }} Ar</strong></td>
+                    <th scope="row" colspan="4">Total</th>
+                    <td><strong>{{ commande.montant_total|number_format(0, ',', ' ') }} Ar</strong></td>
                 </tr>
                 </tfoot>
             </table>

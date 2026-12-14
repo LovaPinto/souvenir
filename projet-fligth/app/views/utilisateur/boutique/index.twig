@@ -1,0 +1,105 @@
+{% extends 'utilisateur/layout.twig' %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <h1>Boutique</h1>
+        <p>Découvrez les produits disponibles et personnalisez-les avec vos souvenirs.</p>
+    </div>
+    <a class="btn-secondary" href="{{ base_url }}panier">Mon panier</a>
+</section>
+
+{% if not catalogue_disponible %}
+    <section class="panel">
+        <p class="empty-state">
+            Le catalogue n’est pas disponible pour le moment.
+            Appliquez les migrations commerciales pour l’activer.
+        </p>
+    </section>
+{% else %}
+    <form class="account-filter" action="{{ base_url }}boutique" method="get">
+        <label class="account-form-field">Rechercher
+            <input type="search" name="recherche" value="{{ recherche }}" placeholder="Nom du produit">
+        </label>
+        <label class="account-form-field">Catégorie
+            <select name="categorie">
+                <option value="0">Toutes les catégories</option>
+                {% for categorie in categories %}
+                    <option value="{{ categorie.id }}"{% if categorie_id == categorie.id %} selected{% endif %}>
+                        {{ categorie.nom }}
+                    </option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="account-form-field">Trier par
+            <select name="tri">
+                <option value="nom_asc"{% if tri == 'nom_asc' %} selected{% endif %}>Nom</option>
+                <option value="prix_asc"{% if tri == 'prix_asc' %} selected{% endif %}>Prix croissant</option>
+                <option value="prix_desc"{% if tri == 'prix_desc' %} selected{% endif %}>Prix décroissant</option>
+            </select>
+        </label>
+        <button class="btn-secondary" type="submit">Filtrer</button>
+    </form>
+
+    <p class="shop-result-count">{{ total }} produit(s) disponible(s)</p>
+
+    <section class="panel">
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Produit</th>
+                    <th scope="col">Catégorie</th>
+                    <th scope="col">Prix</th>
+                    <th scope="col">Stock</th>
+                    <th scope="col"></th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for produit in produits %}
+                    <tr>
+                        <td>
+                            <div class="boutique-product">
+                                {% if produit.image %}
+                                    <img class="boutique-thumb"
+                                         src="{{ base_url }}{{ produit.image|trim('/') }}"
+                                         alt="Image de {{ produit.nom }}">
+                                {% endif %}
+                                <div>
+                                    <strong>{{ produit.nom }}</strong>
+                                    {% if produit.description %}
+                                        <br><small>{{ produit.description|length > 90 ? produit.description|slice(0, 90) ~ '…' : produit.description }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ produit.categorie_nom }}</td>
+                        <td>{{ produit.prix_ariary|number_format(0, ',', ' ') }} Ar</td>
+                        <td>{{ produit.stock }}</td>
+                        <td>
+                            <a class="btn-edit" href="{{ base_url }}boutique/{{ produit.id }}">Voir le produit</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td class="empty-state" colspan="5">
+                            Aucun produit trouvé. Essayez une autre recherche ou une autre catégorie.
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {% if nombre_pages > 1 %}
+        <nav class="pagination" aria-label="Pagination du catalogue">
+            {% if lien_precedent %}<a href="{{ base_url }}boutique?{{ lien_precedent }}">Précédent</a>{% endif %}
+            {% for lien in liens_pages %}
+                <a href="{{ base_url }}boutique?{{ lien.query }}"{% if lien.number == page %} aria-current="page"{% endif %}>{{ lien.number }}</a>
+            {% endfor %}
+            {% if lien_suivant %}<a href="{{ base_url }}boutique?{{ lien_suivant }}">Suivant</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endif %}
+{% endblock %}

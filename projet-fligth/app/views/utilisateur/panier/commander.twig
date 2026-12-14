@@ -1,0 +1,52 @@
+{% extends 'utilisateur/layout.twig' %}
+
+{% block content %}
+<section class="page-heading">
+    <div><h1>Confirmer la commande</h1><p>La commande sera créée au statut brouillon.</p></div>
+</section>
+
+{% if erreur_formulaire %}
+    <div class="alert-error" role="alert">{{ erreur_formulaire }}</div>
+{% endif %}
+
+<section class="panel">
+    <h2>Adresse de livraison</h2>
+    <form class="account-form-grid" action="{{ base_url }}panier/commander" method="post">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <input type="hidden" name="form_token" value="{{ form_token }}">
+        <label class="account-form-field account-form-wide">
+            Adresse complète
+            <textarea name="adresse_livraison" rows="4" maxlength="500" required>{{ adresse_livraison }}</textarea>
+        </label>
+        <div class="form-actions account-form-wide">
+            {% if panier_valide %}
+                <button class="btn-primary" type="submit">Créer ma commande</button>
+            {% else %}
+                <p class="alert-error" role="alert">Un produit n’est plus disponible en quantité suffisante.</p>
+            {% endif %}
+            <a class="btn-secondary" href="{{ base_url }}panier">Retour au panier</a>
+        </div>
+    </form>
+</section>
+
+<section class="panel">
+    <h2>Récapitulatif</h2>
+    <div class="table-container">
+        <table class="data-table">
+            <thead><tr><th>Produit</th><th>Prix unitaire</th><th>Quantité</th><th>Sous-total</th><th>Souvenirs</th></tr></thead>
+            <tbody>
+            {% for item in items %}
+                <tr>
+                    <td>{{ item.produit ? item.produit.nom : 'Produit indisponible' }}</td>
+                    <td>{{ item.produit ? item.produit.prix_ariary|number_format(0, ',', ' ') ~ ' Ar' : '—' }}</td>
+                    <td>{{ item.quantite }}</td>
+                    <td>{{ item.sous_total|number_format(0, ',', ' ') }} Ar</td>
+                    <td>{% for souvenir in item.souvenirs %}{{ souvenir.titre }}{% if not loop.last %}, {% endif %}{% else %}—{% endfor %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+            <tfoot><tr><th colspan="3">Total</th><th colspan="2">{{ total|number_format(0, ',', ' ') }} Ar</th></tr></tfoot>
+        </table>
+    </div>
+</section>
+{% endblock %}

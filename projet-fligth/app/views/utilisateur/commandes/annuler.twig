@@ -1,0 +1,18 @@
+{% extends 'utilisateur/layout.twig' %}
+
+{% block content %}
+<section class="page-heading">
+    <div><h1>Annuler la commande {{ commande.reference }}</h1></div>
+</section>
+<section class="panel">
+    <p>Confirmez-vous l’annulation de cette commande ? Cette action ne peut pas être annulée.</p>
+    <div class="form-actions">
+        <form action="{{ base_url }}mes-commandes/{{ commande.id }}/annuler" method="post">
+            <input type="hidden" name="csrf" value="{{ csrf_token }}">
+            <input type="hidden" name="form_token" value="{{ form_token }}">
+            <button class="btn-danger" type="submit">Confirmer l’annulation</button>
+        </form>
+        <a class="btn-secondary" href="{{ base_url }}mes-commandes/{{ commande.id }}">Retour</a>
+    </div>
+</section>
+{% endblock %}

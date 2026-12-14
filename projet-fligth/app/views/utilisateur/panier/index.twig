@@ -1,0 +1,79 @@
+{% extends 'utilisateur/layout.twig' %}
+
+{% block content %}
+<section class="page-heading">
+    <div><h1>Mon panier</h1><p>Vérifiez les produits et leur personnalisation.</p></div>
+    <a class="btn-secondary" href="{{ base_url }}boutique">Continuer mes achats</a>
+</section>
+
+{% if items is empty %}
+    <section class="panel"><p class="empty-state">Votre panier est vide.</p></section>
+{% else %}
+    {% for item in items %}
+        <section class="panel cart-item">
+            {% if item.produit %}
+                <div class="page-heading">
+                    <div>
+                        <h2><a href="{{ base_url }}boutique/{{ item.produit.id }}">{{ item.produit.nom }}</a></h2>
+                        <p>
+                            Prix unitaire : {{ item.produit.prix_ariary|number_format(0, ',', ' ') }} Ar
+                            · Quantité : {{ item.quantite }}
+                            · Stock : {{ item.produit.stock }}
+                        </p>
+                    </div>
+                    <strong>Sous-total : {{ item.sous_total|number_format(0, ',', ' ') }} Ar</strong>
+                </div>
+                {% if not item.disponible %}
+                    <div class="alert-error" role="alert">Stock ou disponibilité insuffisants. Corrigez la quantité ou retirez ce produit.</div>
+                {% endif %}
+                <form class="cart-edit-form" action="{{ base_url }}panier/{{ item.produit.id }}/modifier" method="post">
+                    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                    <input type="hidden" name="form_token" value="{{ token_modification[item.produit.id] }}">
+                    <label>Quantité
+                        <input type="number" name="quantite" min="1" max="{{ item.produit.stock }}" value="{{ item.quantite }}" required>
+                    </label>
+                    <fieldset>
+                        <legend>Souvenirs à associer</legend>
+                        {% for souvenir in item.options_souvenirs %}
+                            <label>
+                                <input type="checkbox" name="souvenir_ids[]" value="{{ souvenir.id }}"
+                                       {% if souvenir.id in item.souvenir_ids %}checked{% endif %}>
+                                {{ souvenir.titre }} · {{ souvenir.date_souvenir }}
+                            </label>
+                        {% else %}
+                            <p>Aucun souvenir disponible pour personnaliser le produit.</p>
+                        {% endfor %}
+                    </fieldset>
+                    <button class="btn-secondary" type="submit">Mettre à jour</button>
+                </form>
+                {% if item.souvenirs %}
+                    <p class="cart-personalization">Personnalisation actuelle :
+                        {% for souvenir in item.souvenirs %}{{ souvenir.titre }}{% if not loop.last %}, {% endif %}{% endfor %}
+                    </p>
+                {% endif %}
+                <form class="cart-remove-form" action="{{ base_url }}panier/{{ item.produit.id }}/supprimer" method="post">
+                    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                    <input type="hidden" name="form_token" value="{{ token_suppression[item.produit.id] }}">
+                    <button class="btn-danger" type="submit">Retirer</button>
+                </form>
+            {% else %}
+                <div class="alert-error" role="alert">Un produit de ce panier n’est plus disponible.</div>
+                <form action="{{ base_url }}panier/{{ item.produit_id }}/supprimer" method="post">
+                    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                    <input type="hidden" name="form_token" value="{{ token_suppression[item.produit_id] }}">
+                    <button class="btn-danger" type="submit">Retirer cette ligne</button>
+                </form>
+            {% endif %}
+        </section>
+    {% endfor %}
+
+    <section class="panel cart-total">
+        <p>Total estimé : <strong>{{ total|number_format(0, ',', ' ') }} Ar</strong></p>
+        {% if panier_valide %}
+            <a class="btn-primary" href="{{ base_url }}panier/commander">Passer à la commande</a>
+        {% else %}
+            <p class="alert-error" role="alert">Mettez à jour ou retirez les lignes indisponibles avant de commander.</p>
+        {% endif %}
+    </section>
+{% endif %}
+{% endblock %}

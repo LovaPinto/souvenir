@@ -10,6 +10,8 @@ class Categorie
 {
     private PDO $db;
 
+    private ?bool $hasUtilisateurIdColumn = null;
+
     public function __construct(PDO $db)
     {
         $this->db = $db;
@@ -150,5 +152,45 @@ class Categorie
         ]);
 
         return $stmt->rowCount() > 0;
+    }
+
+    private function hasUtilisateurIdColumn(): bool
+    {
+        if ($this->hasUtilisateurIdColumn !== null) {
+            return $this->hasUtilisateurIdColumn;
+        }
+
+        $driver = (string) $this->db->getAttribute(PDO::ATTR_DRIVER_NAME);
+        if ($driver === 'sqlite') {
+            $statement = $this->db->query('PRAGMA table_info(categorie)');
+            if ($statement === false) {
+                throw new \RuntimeException('Impossible d’inspecter la table des catégories.');
+            }
+
+            foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $column) {
+                if (($column['name'] ?? null) === 'utilisateur_id') {
+                    return $this->hasUtilisateurIdColumn = true;
+                }
+            }
+
+            return $this->hasUtilisateurIdColumn = false;
+        }
+
+        if ($driver === 'mysql') {
+            $statement = $this->db->prepare(
+                'SELECT COUNT(*) FROM information_schema.columns
+                 WHERE table_schema = DATABASE()
+                   AND table_name = :table
+                   AND column_name = :column'
+            );
+            $statement->execute([
+                'table' => 'categorie',
+                'column' => 'utilisateur_id',
+            ]);
+
+            return $this->hasUtilisateurIdColumn = (int) $statement->fetchColumn() > 0;
+        }
+
+        throw new \RuntimeException('Pilote de base de données non pris en charge.');
     }
 }

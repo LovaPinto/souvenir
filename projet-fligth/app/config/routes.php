@@ -11,6 +11,7 @@ use App\Controller\AdminJournalController;
 use App\Controller\AuthController;
 use App\Controller\BoutiqueController;
 use App\Controller\CategorieController;
+use App\Controller\CompteController;
 use App\Controller\DashboardController;
 use App\Controller\GestionnaireCategorieProduitController;
 use App\Controller\GestionnaireClientController;
@@ -20,6 +21,9 @@ use App\Controller\GestionnaireHistoriqueController;
 use App\Controller\GestionnairePrixController;
 use App\Controller\GestionnaireProduitController;
 use App\Controller\GestionnaireStockController;
+use App\Controller\MesCommandesController;
+use App\Controller\NotificationController;
+use App\Controller\PanierController;
 use App\Controller\PostController;
 use App\Controller\SouvenirController;
 use App\Controller\UtilisateurController;
@@ -33,13 +37,15 @@ use flight\net\Router;
 
 $router->group('', function (Router $router) use ($config): void {
     $router->get('/', [VisiteurController::class, 'index']);
-    $router->get('/boutique', [BoutiqueController::class, 'index']);
 
     if (!DatabaseFactory::isEnabled($config)) {
+        $router->get('/boutique', [VisiteurController::class, 'boutiqueIndisponible']);
         return;
     }
 
-    // Connexion et inscription restent accessibles sans session.
+    $router->get('/boutique', [BoutiqueController::class, 'index']);
+    $router->get('/boutique/@id:[0-9]+', [BoutiqueController::class, 'detail']);
+
     $router->get('/login', [AuthController::class, 'showLogin']);
     $router->post('/login/traitement', [AuthController::class, 'login']);
     $router->get('/inscription', [AuthController::class, 'showRegister']);
@@ -56,6 +62,41 @@ $router->group('', function (Router $router) use ($config): void {
         $router->get('/dashboard', [DashboardController::class, 'index']);
         $router->post('/logout', [AuthController::class, 'logout']);
         $router->get('/me', [AuthController::class, 'me']);
+
+        $router->get('/panier', [PanierController::class, 'index']);
+        $router->post('/panier/ajouter/@id:[0-9]+', [PanierController::class, 'ajouter']);
+        $router->post('/panier/@id:[0-9]+/modifier', [PanierController::class, 'modifier']);
+        $router->post('/panier/@id:[0-9]+/supprimer', [PanierController::class, 'supprimer']);
+        $router->get('/panier/commander', [PanierController::class, 'commander']);
+        $router->post('/panier/commander', [PanierController::class, 'creerCommande']);
+
+        $router->get('/mes-commandes', [MesCommandesController::class, 'index']);
+        $router->get('/mes-commandes/@id:[0-9]+', [MesCommandesController::class, 'detail']);
+        $router->get(
+            '/mes-commandes/@id:[0-9]+/annuler',
+            [MesCommandesController::class, 'confirmerAnnulation']
+        );
+        $router->post(
+            '/mes-commandes/@id:[0-9]+/annuler',
+            [MesCommandesController::class, 'annuler']
+        );
+
+        $router->get('/notifications', [NotificationController::class, 'index']);
+        $router->post(
+            '/notifications/tout-marquer-lues',
+            [NotificationController::class, 'toutMarquerLues']
+        );
+        $router->post(
+            '/notifications/@id:[0-9]+/lue',
+            [NotificationController::class, 'marquerLue']
+        );
+
+        $router->get('/profil', [CompteController::class, 'profil']);
+        $router->post('/profil', [CompteController::class, 'mettreAJourProfil']);
+        $router->get('/parametres', [CompteController::class, 'parametres']);
+        $router->post('/parametres/preferences', [CompteController::class, 'mettreAJourPreferences']);
+        $router->post('/parametres/mot-de-passe', [CompteController::class, 'changerMotDePasse']);
+        $router->get('/historique', [CompteController::class, 'historique']);
 
         $router->get('/posts', [PostController::class, 'index']);
         $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
