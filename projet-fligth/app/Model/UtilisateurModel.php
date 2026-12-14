@@ -209,13 +209,7 @@ class UtilisateurModel
     {
         $sql = "
             SELECT
-                u.id,
-                u.nom,
-                u.prenom,
-                u.email,
-                u.role_id,
-                u.status,
-                u.email_verified_at,
+                u.*,
                 change_request.pending_email,
                 r.nom AS role
             FROM utilisateur u
@@ -366,39 +360,6 @@ class UtilisateurModel
         return (int) $stmt->fetchColumn() > 0;
     }
 
-    public function emailExistePourAutre(string $email, int $utilisateurId): bool
-    {
-        $stmt = $this->db->prepare(
-            'SELECT COUNT(*) FROM utilisateur
-             WHERE email = :email COLLATE NOCASE AND id <> :id'
-        );
-        $stmt->execute([
-            ':email' => $email,
-            ':id' => $utilisateurId,
-        ]);
-
-        return (int) $stmt->fetchColumn() > 0;
-    }
-
-    /**
-     * @return array<string, mixed>|false
-     */
-    public function findById(int $id): array|false
-    {
-        $stmt = $this->db->prepare("
-            SELECT u.id, u.nom, u.prenom, u.email, u.telephone, u.adresse,
-                   u.ville, u.notifications_email, u.langue,
-                   u.created_at, COALESCE(r.nom, 'USER') AS role
-            FROM utilisateur u
-            LEFT JOIN role r ON r.id = u.role_id
-            WHERE u.id = :id
-            LIMIT 1
-        ");
-        $stmt->execute([':id' => $id]);
-        $result = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        return is_array($result) ? $result : false;
-    }
 
     /**
      * @throws DomainException When the e-mail belongs to another account
