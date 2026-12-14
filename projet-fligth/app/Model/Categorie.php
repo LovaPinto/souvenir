@@ -10,6 +10,8 @@ class Categorie
 {
     private PDO $db;
 
+    private ?bool $hasUtilisateurIdColumn = null;
+
     public function __construct(PDO $db)
     {
         $this->db = $db;
@@ -33,10 +35,10 @@ class Categorie
 
             LEFT JOIN souvenir s
                 ON s.categorie_id = c.id
-                AND s.utilisateur_id = c.utilisateur_id
+                AND s.utilisateur_id = :utilisateur_id
                 AND s.deleted_at IS NULL
 
-            WHERE c.utilisateur_id = :utilisateur_id";
+            WHERE 1 = 1";
 
     $params = [
         'utilisateur_id' => $utilisateurId
@@ -67,15 +69,21 @@ class Categorie
         int $utilisateurId
     ): bool {
 
-        $sql = "INSERT INTO categorie (nom, utilisateur_id)
-                VALUES (:nom, :utilisateur_id)";
+        if ($this->hasUtilisateurIdColumn()) {
+            $sql = 'INSERT INTO categorie (nom, utilisateur_id)
+                    VALUES (:nom, :utilisateur_id)';
+            $params = [
+                'nom' => trim($nom),
+                'utilisateur_id' => $utilisateurId,
+            ];
+        } else {
+            $sql = 'INSERT INTO categorie (nom) VALUES (:nom)';
+            $params = ['nom' => trim($nom)];
+        }
 
         $stmt = $this->db->prepare($sql);
 
-        return $stmt->execute([
-            'nom' => trim($nom),
-            'utilisateur_id' => $utilisateurId
-        ]);
+        return $stmt->execute($params);
     }
 
     // Récupérer une catégorie par son ID
@@ -87,16 +95,11 @@ class Categorie
         int $utilisateurId
     ): ?array {
 
-        $sql = "SELECT * FROM categorie
-                WHERE id = :id
-                AND utilisateur_id = :utilisateur_id";
+        $sql = 'SELECT * FROM categorie WHERE id = :id';
 
         $stmt = $this->db->prepare($sql);
 
-        $stmt->execute([
-            'id' => $id,
-            'utilisateur_id' => $utilisateurId
-        ]);
+        $stmt->execute(['id' => $id]);
 
         $resultat = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -112,15 +115,13 @@ class Categorie
 
         $sql = "UPDATE categorie
                 SET nom = :nom
-                WHERE id = :id
-                AND utilisateur_id = :utilisateur_id";
+                WHERE id = :id";
 
         $stmt = $this->db->prepare($sql);
 
         $stmt->execute([
             'nom' => trim($nom),
             'id' => $id,
-            'utilisateur_id' => $utilisateurId
         ]);
 
         return $stmt->rowCount() > 0;
@@ -134,7 +135,6 @@ class Categorie
 
         $sql = "DELETE FROM categorie
                 WHERE id = :id
-                AND utilisateur_id = :utilisateur_id
                 AND NOT EXISTS (
                     SELECT 1 FROM souvenir
                     WHERE categorie_id = :categorie_id
@@ -144,10 +144,49 @@ class Categorie
 
         $stmt->execute([
             'id' => $id,
-            'utilisateur_id' => $utilisateurId,
             'categorie_id' => $id
         ]);
 
         return $stmt->rowCount() > 0;
+    }
+
+    private function hasUtilisateurIdColumn(): bool
+    {
+        if ($this->hasUtilisateurIdColumn !== null) {
+            return $this->hasUtilisateurIdColumn;
+        }
+
+        $driver = (string) $this->db->getAttribute(PDO::ATTR_DRIVER_NAME);
+        if ($driver === 'sqlite') {
+            $statement = $this->db->query('PRAGMA table_info(categorie)');
+            if ($statement === false) {
+                throw new \RuntimeException('Impossible d’inspecter la table des catégories.');
+            }
+
+            foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $column) {
+                if (($column['name'] ?? null) === 'utilisateur_id') {
+                    return $this->hasUtilisateurIdColumn = true;
+                }
+            }
+
+            return $this->hasUtilisateurIdColumn = false;
+        }
+
+        if ($driver === 'mysql') {
+            $statement = $this->db->prepare(
+                'SELECT COUNT(*) FROM information_schema.columns
+                 WHERE table_schema = DATABASE()
+                   AND table_name = :table
+                   AND column_name = :column'
+            );
+            $statement->execute([
+                'table' => 'categorie',
+                'column' => 'utilisateur_id',
+            ]);
+
+            return $this->hasUtilisateurIdColumn = (int) $statement->fetchColumn() > 0;
+        }
+
+        throw new \RuntimeException('Pilote de base de données non pris en charge.');
     }
 }

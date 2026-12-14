@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 
 class TableauDeBordTest extends TestCase
 {
-    public function testDashboardStatisticsAndActivityStayWithinTheCurrentUser(): void
+    public function testDashboardKeepsPersonalStatisticsAndSharedCategoryTotals(): void
     {
         $db = $this->database();
         $userId = $this->createUser($db, 'dashboard-owner@example.com');
@@ -73,24 +73,85 @@ class TableauDeBordTest extends TestCase
         self::assertSame([
             'souvenirs' => 1,
             'favoris' => 1,
-            'categories' => 1,
+            'categories' => 2,
             'commandes' => 1,
             'commandes_en_cours' => 1,
         ], $dashboard->statistiques($userId));
         self::assertSame([
             'souvenirs' => 1,
             'favoris' => 0,
-            'categories' => 1,
+            'categories' => 2,
             'commandes' => 1,
             'commandes_en_cours' => 0,
         ], $dashboard->statistiques($otherUserId));
 
         $distribution = $dashboard->souvenirsParCategorie($userId);
-        self::assertCount(1, $distribution);
+        self::assertCount(2, $distribution);
         self::assertSame('Mes voyages', $distribution[0]['nom']);
         self::assertSame(1, $distribution[0]['nombre_souvenirs']);
+        self::assertSame(0, $distribution[1]['nombre_souvenirs']);
         self::assertSame('Mon souvenir', $dashboard->derniersSouvenirs($userId)[0]['titre']);
         self::assertSame('Action privée', $activities->derniersPour($userId)[0]['action']);
+    }
+
+    public function testDashboardQueriesWorkWithLegacySharedCategorySchema(): void
+    {
+        $db = new SimplePdo('sqlite::memory:');
+        $db->exec(
+            'CREATE TABLE categorie (
+                id INTEGER PRIMARY KEY,
+                nom TEXT NOT NULL
+            )'
+        );
+        $db->exec(
+            'CREATE TABLE souvenir (
+                id INTEGER PRIMARY KEY,
+                titre TEXT NOT NULL,
+                date_souvenir TEXT NOT NULL,
+                lieu TEXT,
+                categorie_id INTEGER NOT NULL,
+                utilisateur_id INTEGER NOT NULL,
+                favori INTEGER NOT NULL DEFAULT 0,
+                deleted_at TEXT
+            )'
+        );
+        $db->exec(
+            'CREATE TABLE commande (
+                id INTEGER PRIMARY KEY,
+                utilisateur_id INTEGER NOT NULL,
+                statut TEXT NOT NULL
+            )'
+        );
+        $db->exec("INSERT INTO categorie (id, nom) VALUES (1, 'Album'), (2, 'Cadre')");
+        $db->exec(
+            "INSERT INTO souvenir (
+                id, titre, date_souvenir, lieu, categorie_id, utilisateur_id, favori
+             ) VALUES
+                (1, 'Souvenir A', '2026-01-01', 'Paris', 1, 5, 1),
+                (2, 'Souvenir B', '2026-01-02', 'Lyon', 2, 9, 0)"
+        );
+        $db->exec(
+            "INSERT INTO commande (id, utilisateur_id, statut) VALUES
+                (1, 5, 'validated'),
+                (2, 9, 'draft')"
+        );
+
+        $dashboard = new TableauDeBord($db);
+
+        self::assertSame([
+            'souvenirs' => 1,
+            'favoris' => 1,
+            'categories' => 2,
+            'commandes' => 1,
+            'commandes_en_cours' => 1,
+        ], $dashboard->statistiques(5));
+
+        $distribution = $dashboard->souvenirsParCategorie(5);
+        self::assertCount(2, $distribution);
+        self::assertSame('Album', $distribution[0]['nom']);
+        self::assertSame(1, $distribution[0]['nombre_souvenirs']);
+        self::assertSame(0, $distribution[1]['nombre_souvenirs']);
+        self::assertSame('Souvenir A', $dashboard->derniersSouvenirs(5)[0]['titre']);
     }
 
     private function database(): SimplePdo

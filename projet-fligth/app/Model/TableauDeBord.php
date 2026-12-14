@@ -32,8 +32,7 @@ class TableauDeBord extends ActiveRecord
                 (SELECT COUNT(*) FROM souvenir
                  WHERE utilisateur_id = :favoris_user AND deleted_at IS NULL
                    AND favori = 1) AS favoris,
-                (SELECT COUNT(*) FROM categorie
-                 WHERE utilisateur_id = :categories_user) AS categories,
+                (SELECT COUNT(*) FROM categorie) AS categories,
                 (SELECT COUNT(*) FROM commande
                  WHERE utilisateur_id = :commandes_user) AS commandes,
                 (SELECT COUNT(*) FROM commande
@@ -42,7 +41,6 @@ class TableauDeBord extends ActiveRecord
             [
                 'souvenirs_user' => $utilisateurId,
                 'favoris_user' => $utilisateurId,
-                'categories_user' => $utilisateurId,
                 'commandes_user' => $utilisateurId,
                 'encours_user' => $utilisateurId,
             ],
@@ -75,13 +73,11 @@ class TableauDeBord extends ActiveRecord
                ON s.categorie_id = c.id
               AND s.utilisateur_id = :souvenirs_user
               AND s.deleted_at IS NULL
-             WHERE c.utilisateur_id = :categorie_user
              GROUP BY c.id, c.nom
              ORDER BY nombre_souvenirs DESC, c.nom COLLATE NOCASE ASC
              LIMIT 8',
             [
                 'souvenirs_user' => $utilisateurId,
-                'categorie_user' => $utilisateurId,
             ]
         );
 
@@ -108,7 +104,6 @@ class TableauDeBord extends ActiveRecord
              FROM souvenir s
              INNER JOIN categorie c
                ON c.id = s.categorie_id
-              AND c.utilisateur_id = s.utilisateur_id
              WHERE s.utilisateur_id = :utilisateur_id
                AND s.deleted_at IS NULL
              ORDER BY s.date_souvenir DESC, s.id DESC

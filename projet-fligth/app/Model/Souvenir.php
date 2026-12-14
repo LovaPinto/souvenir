@@ -33,7 +33,6 @@ class Souvenir
             FROM souvenir s
             JOIN categorie c
                 ON c.id = s.categorie_id
-                AND c.utilisateur_id = s.utilisateur_id
             WHERE s.utilisateur_id = :utilisateur_id
             AND s.deleted_at IS NULL";
 
@@ -113,7 +112,6 @@ public function compter(
             FROM souvenir s
             JOIN categorie c
                 ON c.id = s.categorie_id
-                AND c.utilisateur_id = s.utilisateur_id
             WHERE s.utilisateur_id = :utilisateur_id
             AND s.deleted_at IS NULL";
 
@@ -170,7 +168,6 @@ public function compter(
                 FROM souvenir s
                 JOIN categorie c
                     ON c.id = s.categorie_id
-                    AND c.utilisateur_id = s.utilisateur_id
                 WHERE s.id = :id
                 AND s.utilisateur_id = :utilisateur_id
                 AND s.deleted_at IS NULL";
@@ -327,7 +324,6 @@ public function compter(
                 FROM souvenir s
                 JOIN categorie c
                     ON c.id = s.categorie_id
-                    AND c.utilisateur_id = s.utilisateur_id
                 WHERE s.utilisateur_id = :utilisateur_id
                 AND s.deleted_at IS NOT NULL";
 
@@ -375,7 +371,6 @@ public function compter(
                 FROM souvenir s
                 JOIN categorie c
                     ON c.id = s.categorie_id
-                    AND c.utilisateur_id = s.utilisateur_id
                 WHERE s.utilisateur_id = :utilisateur_id
                 AND s.deleted_at IS NOT NULL";
 
@@ -413,7 +408,6 @@ public function compter(
                 FROM souvenir s
                 JOIN categorie c
                     ON c.id = s.categorie_id
-                    AND c.utilisateur_id = s.utilisateur_id
                 WHERE s.id = :id
                 AND s.utilisateur_id = :utilisateur_id
                 AND s.deleted_at IS NOT NULL";
