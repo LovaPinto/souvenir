@@ -1,33 +1,34 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Controller;
 
-
+use App\Model\CommandeModel;
 
 class CommandeControllerV1
 {
-    //lister les commandes
     public static function lister(): void
     {
         $liste = CommandeModel::lister();
-        Flight::json($liste);
+        \Flight::json($liste);
     }
-    //consulter une commande par son id
+
     public static function lire(int $id): void
     {
         $commande = CommandeModel::lire($id);
         if ($commande === null) {
-            Flight::notFound();
+            \Flight::json(['error' => 'Commande introuvable'], 404);
             return;
         }
-        Flight::json($commande);
+
+        \Flight::json($commande);
     }
 
     public static function creer(): void
     {
-        $data = Flight::request()->data->getData();
-        $commande = CommandeModel::creer($data);
-        Flight::json($commande, 201);
+        $data = \Flight::request()->data->getData();
+        $id = CommandeModel::creer($data);
+        \Flight::json(['id' => $id], 201);
     }
 }

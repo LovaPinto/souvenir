@@ -1,13 +1,8 @@
 <?php
 
-/**
- * Application routes.
- *
- * @var \flight\net\Router $router
- * @var \App\Utils\Config $config
- */
+use App\Controller\CommandeControllerV1;
 
-Flight::group('/api/v1', function () {
-    Flight::route('GET /commandes',      [CommandeControllerV1::class, 'lister']);
-    Flight::route('GET /commandes/@id',  [CommandeControllerV1::class, 'lire']);
+$router->group('/api/v1', function (\flight\net\Router $router): void {
+    $router->get('/commandes', [CommandeControllerV1::class, 'lister']);
+    $router->get('/commandes/@id:[0-9]+', [CommandeControllerV1::class, 'lire']);
 });
