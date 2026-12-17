@@ -57,10 +57,13 @@ class CommandeControllerV1
             0
         );
 
-        Reponse::ok(
-            $this->app,
-            array_map([$this, 'presenter'], $commandes)
-        );
+       	Reponse::ok(
+   	 $this->app,
+   	 array_map(
+        [CommandePresenterV1::class, 'presenter'],
+        $commandes
+    )
+);
     }
 
     // ==========================================
@@ -83,9 +86,9 @@ class CommandeControllerV1
         }
 
         Reponse::ok(
-            $this->app,
-            $this->presenter($commande)
-        );
+    	$this->app,
+        CommandePresenterV1::presenter($commande)
+);
     }
 
     // ==========================================
@@ -450,29 +453,5 @@ if ($erreurs !== []) {
         return $data;
     }
 
-    // ==========================================
-    // FORMAT JSON DE LA VERSION 1
-    // ==========================================
-
-    private function presenter(array $commande): array
-    {
-        return [
-            'id' => (int) $commande['id'],
-
-            'client' => trim(
-                ($commande['client_nom'] ?? '') . ' ' .
-                ($commande['client_prenom'] ?? '')
-            ),
-
-            'montant' => (int) $commande['montant_total'],
-
-            'statut' => $commande['statut'],
-
-            'date_cmd' => substr(
-                $commande['date_commande'],
-                0,
-                10
-            )
-        ];
-    }
+  
 }
