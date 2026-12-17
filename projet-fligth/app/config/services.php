@@ -95,6 +95,20 @@ $app->map('render', function (string $template, array $data = []) use ($app, $tw
 
 // Custom 404 page (used for unmatched routes and controller-level 404s)
 $app->map('notFound', function () use ($app) {
+        $url = $app->request()->url;
+
+    if ($url === '/api' || str_starts_with($url, '/api/')) {
+
+        require_once __DIR__ . '/../api/Reponse.php';
+
+        \App\api\Reponse::erreur(
+            $app,
+            'Route introuvable',
+            404
+        );
+
+        return;
+    }
     $app->response()->clearBody()->status(404);
     $app->render('errors/404', [
         'title' => 'Page introuvable',

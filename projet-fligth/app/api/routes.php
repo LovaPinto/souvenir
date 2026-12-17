@@ -6,6 +6,7 @@ use App\api\v1\CommandeControllerV1;
 use App\Middleware\GestionnaireMiddleware;
 use flight\net\Router;
 
+require_once __DIR__ . '/Reponse.php';
 require_once __DIR__ . '/v1/CommandeControllerV1.php';
 
 $router->group('/api/v1', function (Router $router): void {
