@@ -407,6 +407,46 @@ class Commande extends ActiveRecord
         }
     }
 
+    public function modifierAdresse(
+    int $id,
+    string $adresseLivraison
+): bool {
+    $adresseLivraison = trim($adresseLivraison);
+
+    if ($adresseLivraison === '') {
+        throw new DomainException(
+            'L’adresse de livraison est obligatoire.'
+        );
+    }
+
+    $commande = $this->donneesCommande($id);
+
+    if ($commande === null) {
+        return false;
+    }
+
+    if ($commande['statut'] !== self::STATUT_DRAFT) {
+        throw new DomainException(
+            'Seule une commande brouillon peut être modifiée.'
+        );
+    }
+
+    $stmt = $this->execute(
+        'UPDATE commande
+         SET adresse_livraison = :adresse,
+             date_modification = CURRENT_TIMESTAMP
+         WHERE id = :id
+           AND statut = :statut',
+        [
+            'adresse' => $adresseLivraison,
+            'id' => $id,
+            'statut' => self::STATUT_DRAFT
+        ]
+    );
+
+    return $stmt->rowCount() === 1;
+}
+
     public function valider(int $id, int $utilisateurId): bool
     {
         $connection = $this->connection();
