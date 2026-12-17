@@ -233,6 +233,137 @@ class Commande extends ActiveRecord
             ['ligne_id' => $ligneId, 'utilisateur_id' => $utilisateurId]
         ));
     }
+    
+    public static function validerDonnees(
+    array $data,
+    bool $adresseSeulement = false
+): array {
+    $erreurs = [];
+
+    // Validation du client lors de la création
+    if (!$adresseSeulement) {
+        $clientId = $data['client_id'] ?? null;
+
+        if (!is_int($clientId) || $clientId <= 0) {
+            $erreurs['client_id'] = 'client valide obligatoire';
+        }
+    }
+
+    // Validation de l'adresse pour POST et PUT
+    $adresse = $data['adresse_livraison'] ?? null;
+
+    if (!is_string($adresse) || trim($adresse) === '') {
+        $erreurs['adresse_livraison'] = 'obligatoire';
+    } elseif (mb_strlen(trim($adresse)) > 255) {
+        $erreurs['adresse_livraison'] = '255 caractères maximum';
+    }
+
+    // PUT : seule l'adresse est modifiable
+    if ($adresseSeulement) {
+        if (array_diff(array_keys($data), ['adresse_livraison']) !== []) {
+            $erreurs['champs'] = 'seule l’adresse est modifiable';
+        }
+
+        return $erreurs;
+    }
+
+    // Validation des produits
+    $lignes = $data['lignes'] ?? null;
+
+    if (
+        !is_array($lignes) ||
+        !array_is_list($lignes) ||
+        count($lignes) < 1 ||
+        count($lignes) > 8
+    ) {
+        $erreurs['lignes'] = 'entre 1 et 8 lignes attendues';
+
+        return $erreurs;
+    }
+
+    $produitsVus = [];
+
+    foreach ($lignes as $index => $ligne) {
+        if (!is_array($ligne)) {
+            $erreurs["lignes.$index"] = 'ligne invalide';
+            continue;
+        }
+
+        $produitId = $ligne['produit_id'] ?? null;
+        $quantite = $ligne['quantite'] ?? null;
+
+        if (!is_int($produitId) || $produitId <= 0) {
+            $erreurs["lignes.$index.produit_id"] =
+                'produit valide obligatoire';
+        } elseif (isset($produitsVus[$produitId])) {
+            $erreurs["lignes.$index.produit_id"] =
+                'produit en double';
+        } else {
+            $produitsVus[$produitId] = true;
+        }
+        
+        if (!is_int($quantite) || $quantite <= 0) {
+    	$erreurs["lignes.$index.quantite"] =
+        'entier positif attendu';
+	} elseif ($quantite > 1000000) {
+    	$erreurs["lignes.$index.quantite"] =
+        'quantité maximale de 1000000 dépassée';
+}
+
+        
+    }
+
+    return $erreurs;
+}
+
+
+public function validerCreation(array $data): array
+{
+    $erreurs = self::validerDonnees($data);
+
+    if ($erreurs !== []) {
+        return $erreurs;
+    }
+
+    $client = $this->row(
+        'SELECT id FROM client
+         WHERE id = :id AND deleted_at IS NULL',
+        ['id' => $data['client_id']]
+    );
+
+    if ($client === null) {
+        $erreurs['client_id'] = 'Client introuvable';
+    }
+
+    foreach ($data['lignes'] as $index => $ligne) {
+        $produit = $this->row(
+            'SELECT id, stock, actif, disponible, deleted_at
+             FROM produit WHERE id = :id',
+            ['id' => $ligne['produit_id']]
+        );
+
+        if (
+            $produit === null ||
+            $produit['deleted_at'] !== null ||
+            (int) $produit['actif'] !== 1 ||
+            (int) $produit['disponible'] !== 1
+        ) {
+            $erreurs["lignes.$index.produit_id"] =
+                'Produit introuvable ou indisponible';
+
+            continue;
+        }
+
+        if ($ligne['quantite'] > (int) $produit['stock']) {
+            $erreurs["lignes.$index.quantite"] =
+                'Stock insuffisant';
+        }
+    }
+
+    return $erreurs;
+}
+    
+    
 
     /**
      * Create a draft order with frozen unit prices.

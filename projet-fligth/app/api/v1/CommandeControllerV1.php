@@ -91,136 +91,106 @@ class CommandeControllerV1
     // ==========================================
     // POST : CREER UNE COMMANDE
     // ==========================================
-
+    
+    
+    
     public function creer(): void
-    {
-        $utilisateurId = $this->autoriserEcriture();
+{
+    $utilisateurId = $this->autoriserEcriture();
 
-        if ($utilisateurId === null) {
-            return;
-        }
-
-        $data = $this->lireJson();
-
-        if ($data === null) {
-            return;
-        }
-
-        $clientId = $data['client_id'] ?? null;
-
-        $adresse = is_string(
-            $data['adresse_livraison'] ?? null
-        )
-            ? trim($data['adresse_livraison'])
-            : '';
-
-        $lignes = $data['lignes'] ?? null;
-
-        // Validation des informations
-
-        if (
-            !is_int($clientId) ||
-            $clientId <= 0 ||
-            $adresse === '' ||
-            mb_strlen($adresse) > 255 ||
-            !is_array($lignes) ||
-            !array_is_list($lignes) ||
-            count($lignes) < 1 ||
-            count($lignes) > 8
-        ) {
-            Reponse::erreur(
-                $this->app,
-                'Données de commande invalides',
-                400
-            );
-
-            return;
-        }
-
-        $lignesValides = [];
-
-        foreach ($lignes as $ligne) {
-
-            if (
-                !is_array($ligne) ||
-                !is_int($ligne['produit_id'] ?? null) ||
-                !is_int($ligne['quantite'] ?? null) ||
-                $ligne['produit_id'] <= 0 ||
-                $ligne['quantite'] <= 0
-            ) {
-                Reponse::erreur(
-                    $this->app,
-                    'Produit ou quantité invalide',
-                    400
-                );
-
-                return;
-            }
-
-            $lignesValides[] = [
-                'produit_id' => $ligne['produit_id'],
-                'quantite' => $ligne['quantite']
-            ];
-        }
-
-        // Protection contre le double envoi
-
-        $formToken = $_SERVER['HTTP_X_FORM_TOKEN'] ?? null;
-
-        if (!$this->formToken->consume(
-            'commande_ajouter',
-            $formToken
-        )) {
-            Reponse::erreur(
-                $this->app,
-                'Jeton de formulaire invalide ou déjà utilisé',
-                403
-            );
-
-            return;
-        }
-
-        try {
-
-            $id = $this->model->creer(
-                $clientId,
-                $adresse,
-                $lignesValides,
-                $utilisateurId
-            );
-
-            // Adresse de la ressource créée
-
-            $this->app->response()->header(
-                'Location',
-                '/api/v1/commandes/' . $id
-            );
-
-            Reponse::ok(
-                $this->app,
-                ['id' => $id],
-                201
-            );
-
-        } catch (DomainException $e) {
-
-            Reponse::erreur(
-                $this->app,
-                $e->getMessage(),
-                400
-            );
-
-        } catch (PDOException $e) {
-
-            error_log($e->getMessage());
-
-            Reponse::erreur(
-                $this->app,
-                'Impossible de créer la commande',
-                500
-            );
-        }
+    if ($utilisateurId === null) {
+        return;
     }
+
+    $data = $this->lireJson();
+
+    if ($data === null) {
+        return;
+    }
+
+    // Validation commune depuis le modèle
+    
+    $erreurs = $this->model->validerCreation($data);
+
+    if ($erreurs !== []) {
+        $champ = array_key_first($erreurs);
+
+        Reponse::erreur(
+            $this->app,
+            $champ . ' : ' . $erreurs[$champ],
+            400
+        );
+
+        return;
+    }
+
+    $clientId = $data['client_id'];
+    $adresse = trim($data['adresse_livraison']);
+    $lignes = $data['lignes'];
+
+    $lignesValides = [];
+
+    foreach ($lignes as $ligne) {
+        $lignesValides[] = [
+            'produit_id' => $ligne['produit_id'],
+            'quantite' => $ligne['quantite']
+        ];
+    }
+
+    // Protection contre le double envoi
+    $formToken = $_SERVER['HTTP_X_FORM_TOKEN'] ?? null;
+
+    if (!$this->formToken->consume(
+        'commande_ajouter',
+        $formToken
+    )) {
+        Reponse::erreur(
+            $this->app,
+            'Jeton de formulaire invalide ou déjà utilisé',
+            403
+        );
+
+        return;
+    }
+
+    try {
+        $id = $this->model->creer(
+            $clientId,
+            $adresse,
+            $lignesValides,
+            $utilisateurId
+        );
+
+        $this->app->response()->header(
+            'Location',
+            '/api/v1/commandes/' . $id
+        );
+
+        Reponse::ok(
+            $this->app,
+            ['id' => $id],
+            201
+        );
+
+    } catch (DomainException $e) {
+        Reponse::erreur(
+            $this->app,
+            $e->getMessage(),
+            400
+        );
+
+    } catch (PDOException $e) {
+        error_log($e->getMessage());
+
+        Reponse::erreur(
+            $this->app,
+            'Impossible de créer la commande',
+            500
+        );
+    }
+}
+
+  
 
     // ==========================================
     // PUT : MODIFIER UNE COMMANDE
@@ -256,15 +226,23 @@ class CommandeControllerV1
         )
             ? trim($data['adresse_livraison'])
             : '';
+            
+            $erreurs = Commande::validerDonnees($data, true);
 
-        if (
-            $adresse === '' ||
-            mb_strlen($adresse) > 255 ||
-            array_diff(
-                array_keys($data),
-                ['adresse_livraison']
-            ) !== []
-        ) {
+if ($erreurs !== []) {
+    $champ = array_key_first($erreurs);
+
+    Reponse::erreur(
+        $this->app,
+        $champ . ' : ' . $erreurs[$champ],
+        400
+    );
+
+    return;
+}
+            
+            
+           {
             Reponse::erreur(
                 $this->app,
                 'Adresse invalide ou champ non modifiable',

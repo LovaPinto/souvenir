@@ -442,82 +442,59 @@ class GestionnaireCommandeController extends GestionnaireBaseController
      * @param array<int, array{produit_id: int, quantite: int}> $lines
      * @return array<string, string>
      */
-    private function validate(array $values, array $lines): array
-    {
-        $errors = [];
+   private function validate(array $values, array $lines): array
+{
+    $lignes = [];
+    $indices = [];
 
-        $clientId = (int) $values['client_id'];
-        if ($clientId <= 0) {
-            $errors['client_id'] = 'Sélectionnez un client.';
-        } elseif ($this->clientModel->getById($clientId) === null) {
-            $errors['client_id'] = 'Le client sélectionné est introuvable.';
+    // Ignorer les lignes vides du formulaire
+    foreach ($lines as $index => $line) {
+        if (
+            $line['produit_id'] <= 0 &&
+            $line['quantite'] <= 0
+        ) {
+            continue;
         }
 
-        $adresse = $values['adresse_livraison'];
-        if ($adresse === '') {
-            $errors['adresse_livraison'] = 'L’adresse de livraison est obligatoire.';
-        } elseif (mb_strlen($adresse) > 255) {
-            $errors['adresse_livraison'] = 'L’adresse ne doit pas dépasser 255 caractères.';
-        }
-
-        $produits = [];
-        foreach ($this->produitModel->optionsPourCommande() as $produit) {
-            $produits[(int) $produit['id']] = $produit;
-        }
-
-        $selectionnes = [];
-        $lignesValides = 0;
-        foreach ($lines as $index => $line) {
-            $produitId = $line['produit_id'];
-            $quantite = $line['quantite'];
-
-            if ($produitId <= 0 && $quantite <= 0) {
-                continue;
-            }
-
-            if ($produitId <= 0) {
-                $errors['ligne_' . $index] = 'Sélectionnez un produit pour cette ligne.';
-                continue;
-            }
-
-            if (!isset($produits[$produitId])) {
-                $errors['ligne_' . $index] = 'Le produit sélectionné est indisponible.';
-                continue;
-            }
-
-            if ($quantite <= 0) {
-                $errors['ligne_' . $index] = 'La quantité doit être supérieure à zéro.';
-                continue;
-            }
-
-            if ($quantite > 1000000) {
-                $errors['ligne_' . $index] = 'La quantité dépasse la limite autorisée.';
-                continue;
-            }
-
-            if (isset($selectionnes[$produitId])) {
-                $errors['ligne_' . $index] = 'Ce produit figure déjà sur une autre ligne.';
-                continue;
-            }
-            $selectionnes[$produitId] = true;
-
-            $stock = (int) $produits[$produitId]['stock'];
-            if ($quantite > $stock) {
-                $errors['ligne_' . $index] = 'Stock insuffisant : ' . $stock
-                    . ' unité(s) disponible(s).';
-                continue;
-            }
-
-            $lignesValides++;
-        }
-
-        if ($lignesValides === 0 && !isset($errors['client_id'])) {
-            $errors['general'] = 'Ajoutez au moins un produit à la commande.';
-        }
-
-        return $errors;
+        $indices[] = $index;
+        $lignes[] = $line;
     }
 
+    $data = [
+        'client_id' => (int) $values['client_id'],
+        'adresse_livraison' => $values['adresse_livraison'],
+        'lignes' => $lignes
+    ];
+
+    // Utilisation du même modèle que l'API
+    $erreurs = $this->commandeModel->validerCreation($data);
+
+    $errors = [];
+
+    // Adapter les erreurs au formulaire Web
+    foreach ($erreurs as $champ => $message) {
+        if (
+            preg_match(
+                '/^lignes\.(\d+)\./',
+                $champ,
+                $matches
+            )
+        ) {
+            $index = (int) $matches[1];
+            $indexOriginal = $indices[$index] ?? $index;
+
+            $errors['ligne_' . $indexOriginal] = $message;
+
+        } elseif ($champ === 'lignes') {
+            $errors['general'] = $message;
+
+        } else {
+            $errors[$champ] = $message;
+        }
+    }
+
+    return $errors;
+}
     /**
      * @param string|int $id
      * @return array<string, mixed>|null
