@@ -141,6 +141,8 @@ $router->group('', function (Router $router) use ($config): void {
         $router->post('/corbeille/vider', [SouvenirController::class, 'viderCorbeille']);
     }, [AuthMiddleware::class]);
 
+
+    require __DIR__ . '/../api/routes.php';
     $router->group('/gestionnaire', function (Router $router): void {
         $router->get('', [GestionnaireController::class, 'index']);
         $router->get('/categories-produits', [GestionnaireCategorieProduitController::class, 'index']);
