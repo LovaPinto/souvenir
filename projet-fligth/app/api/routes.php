@@ -6,12 +6,14 @@ use App\api\v1\CommandeControllerV1;
 use App\Middleware\GestionnaireMiddleware;
 use flight\net\Router;
 use App\api\v2\CommandeControllerV2;
+use App\api\DeprecationMiddleware;
 
 require_once __DIR__ . '/Reponse.php';
 require_once __DIR__ . '/v1/CommandePresenterV1.php';
 require_once __DIR__ . '/v1/CommandeControllerV1.php';
 require_once __DIR__ . '/v2/CommandePresenterV2.php';
 require_once __DIR__ . '/v2/CommandeControllerV2.php';
+require_once __DIR__ . '/DeprecationMiddleware.php';
 
 $router->group('/api/v1', function (Router $router): void {
 
@@ -45,7 +47,10 @@ $router->group('/api/v1', function (Router $router): void {
         [CommandeControllerV1::class, 'supprimer']
     );
 
-}, [GestionnaireMiddleware::class]);
+}, [
+    DeprecationMiddleware::class,
+    GestionnaireMiddleware::class
+]);
 
 $router->group('/api/v2', function (Router $router): void {
 
@@ -74,4 +79,7 @@ $router->group('/api/v2', function (Router $router): void {
         [CommandeControllerV2::class, 'supprimer']
     );
 
-}, [GestionnaireMiddleware::class]);
+}, [
+    DeprecationMiddleware::class,
+    GestionnaireMiddleware::class
+]);
